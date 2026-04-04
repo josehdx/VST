@@ -528,28 +528,66 @@ void MultiFxEditor::timerCallback()
     if (audioProcessor.harmonizerStereo.load()) stereoRouteButton.setButtonText("Output: WIDE STEREO");
     else stereoRouteButton.setButtonText("Output: MONO MIX");
 
-    if (!wetMixSlider.isMouseButtonDown()) {
-        float currentVal = 0.9f;
-        if (mode == 0 || mode == 8) currentVal = audioProcessor.whammyWetBlend.load();
-        else if (mode == 1) currentVal = audioProcessor.freezeWetBlend.load();
-        else if (mode == 4) currentVal = audioProcessor.capoWetBlend.load();
-        else if (mode == 5) currentVal = audioProcessor.synthWetBlend.load();
-        else if (mode == 6) currentVal = audioProcessor.padWetBlend.load();
-        
-        wetMixSlider.setValue(currentVal, juce::dontSendNotification);
-    }
+    auto syncSlider = [](juce::Slider& s, float val) {
+        if (!s.isMouseButtonDown() && std::abs(s.getValue() - val) > 0.00001) {
+            s.setValue(val, juce::dontSendNotification);
+        }
+    };
 
-    if (!whammyGlideSlider.isMouseButtonDown()) whammyGlideSlider.setValue(audioProcessor.whammyGlide.load(), juce::dontSendNotification);
-    
+    syncSlider(inputSlider, audioProcessor.inputGain.load());
+    syncSlider(outputSlider, audioProcessor.outputGain.load());
+    syncSlider(whammyGlideSlider, audioProcessor.whammyGlide.load());
+    syncSlider(swellSensSlider, audioProcessor.swellSensitivity.load());
+    syncSlider(swellAttackSlider, audioProcessor.swellAttack.load());
+    syncSlider(swellReleaseSlider, audioProcessor.swellRelease.load());
+    syncSlider(synthDriveSlider, audioProcessor.synthDrive.load());
+    syncSlider(synthAttackSlider, audioProcessor.synthAttack.load());
+    syncSlider(synthReleaseSlider, audioProcessor.synthRelease.load());
+    syncSlider(synthCutoffSlider, audioProcessor.synthFilterCutoff.load());
+    syncSlider(synthEnvDepthSlider, audioProcessor.synthFilterEnvDepth.load());
+    syncSlider(synthBoostSlider, audioProcessor.synthVolumeBoost.load());
+    syncSlider(padAttackSlider, audioProcessor.padAttack.load());
+    syncSlider(padReleaseSlider, audioProcessor.padRelease.load());
+    syncSlider(padFilterSlider, audioProcessor.padFilterCutoff.load());
+    syncSlider(padBoostSlider, audioProcessor.padVolumeBoost.load());
+    syncSlider(chorusSpeedSlider, audioProcessor.chorusLfoSpeed.load());
+    syncSlider(chorusDepthSlider, audioProcessor.chorusLfoDepth.load());
+    syncSlider(chorusMixSlider, audioProcessor.chorusMixLevel.load());
+    syncSlider(chorusPhaseSlider, audioProcessor.chorusVoiceSeparation.load());
+    syncSlider(freezeFadeInSlider, audioProcessor.freezeFadeIn.load());
+    syncSlider(freezeLengthSlider, (float)audioProcessor.targetFreezeLength.load());
+    syncSlider(freezeFadeOutSlider, audioProcessor.freezeFadeOut.load());
+    syncSlider(swellCurveSlider, audioProcessor.feedbackSwellCurve.load());
+    syncSlider(envSlider, audioProcessor.feedbackGateThreshold.load());
+    syncSlider(distSlider, audioProcessor.feedbackAcousticDistance.load());
+    syncSlider(harmSlider, audioProcessor.feedbackBloomPoint.load());
+    syncSlider(mudSlider, audioProcessor.feedbackMudFilter.load());
+    syncSlider(swellSlider, audioProcessor.feedbackSwellSpeed.load());
+    syncSlider(lfoSpeedSlider, audioProcessor.feedbackLfoSpeed.load());
+    syncSlider(lfoDepthSlider, audioProcessor.feedbackLfoDepth.load());
+    syncSlider(driveSlider, audioProcessor.feedbackSaturationDrive.load());
+    syncSlider(warmthSlider, audioProcessor.feedbackLowPassWarmth.load());
+    syncSlider(mixSlider, audioProcessor.feedbackMixLevel.load());
+    syncSlider(releaseSlider, audioProcessor.feedbackMuteRelease.load());
+    syncSlider(decaySlider, audioProcessor.feedbackBypassDecay.load());
+    syncSlider(dryVolSlider, audioProcessor.harmonyDryVol.load());
+    syncSlider(wetVolSlider, audioProcessor.harmonyWetVol.load());
+
+    float currentWetMixVal = 0.9f;
+    if (mode == 0 || mode == 8) currentWetMixVal = audioProcessor.whammyWetBlend.load();
+    else if (mode == 1) currentWetMixVal = audioProcessor.freezeWetBlend.load();
+    else if (mode == 4) currentWetMixVal = audioProcessor.capoWetBlend.load();
+    else if (mode == 5) currentWetMixVal = audioProcessor.synthWetBlend.load();
+    else if (mode == 6) currentWetMixVal = audioProcessor.padWetBlend.load();
+    syncSlider(wetMixSlider, currentWetMixVal);
+
     if (mode == 2) {
         juce::String h[] = {"1st", "2nd", "3rd", "4th", "5th"};
         int safeIdx = std::clamp((int)audioProcessor.feedbackHarmonicIndex.load(), 0, 4);
         harmonicButton.setButtonText(h[safeIdx]);
     }
     
-    if (!expressionSlider.isMouseButtonDown()) {
-        expressionSlider.setValue(audioProcessor.lastPitchWheelValue.load(), juce::dontSendNotification);
-    }
+    syncSlider(expressionSlider, (float)audioProcessor.lastPitchWheelValue.load());
     
     repaint();
 }

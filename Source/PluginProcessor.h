@@ -117,7 +117,8 @@ public:
     void run() override;
 
 private:
-    juce::WaitableEvent lutUpdateEvent;
+    // FIX: Lock-free atomic signaling flag replaces the dangerous WaitableEvent
+    std::atomic<bool> lutNeedsUpdate { false };
 
     static constexpr int MAX_BUFFER_SIZE = 65536;
     float delayBuffer[MAX_BUFFER_SIZE] = { 0.0f };
@@ -152,7 +153,9 @@ private:
 
     static constexpr int PITCH_LUT_SIZE = 16384;
     float pitchShiftLUT[2][PITCH_LUT_SIZE];
+    
     std::atomic<int> activeLutIndex { 0 };
+    std::atomic<int> currentlyReadingLut { 0 };
 
     float lastShiftedOutput = 0.0f;
     float padEnvelope = 0.0f, padFilter = 0.0f;
