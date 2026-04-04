@@ -1,0 +1,164 @@
+#pragma once
+
+#include <JuceHeader.h>
+#include <cmath>
+#include <atomic>
+#include <algorithm>
+
+class MultiFxProcessor  : public juce::AudioProcessor
+{
+public:
+    MultiFxProcessor();
+    ~MultiFxProcessor() override;
+
+    void prepareToPlay (double sampleRate, int samplesPerBlock) override;
+    void releaseResources() override;
+    void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+
+    juce::AudioProcessorEditor* createEditor() override;
+    bool hasEditor() const override { return true; }
+    
+    const juce::String getName() const override { return "MultiFX"; }
+    bool acceptsMidi() const override { return true; }
+    bool producesMidi() const override { return false; }
+    bool isMidiEffect() const override { return false; }
+    double getTailLengthSeconds() const override { return 0.0; }
+    int getNumPrograms() override { return 1; }
+    int getCurrentProgram() override { return 0; }
+    void setCurrentProgram (int index) override {}
+    const juce::String getProgramName (int index) override { return {}; }
+    void changeProgramName (int index, const juce::String& newName) override {}
+    void getStateInformation (juce::MemoryBlock& destData) override {}
+    void setStateInformation (const void* data, int sizeInBytes) override {}
+
+    std::atomic<int> activeEffectMode { 0 };
+    std::atomic<float> effectMemory[9];
+    
+    std::atomic<float> inputGain { 1.0f };
+    std::atomic<float> outputGain { 1.0f };
+    std::atomic<int> lastPitchWheelValue { 8192 };
+    
+    std::atomic<bool> isEffectOn { true };
+    std::atomic<bool> isSwellActive { false };
+    
+    std::atomic<bool> isHarmonizerMode { false };
+    std::atomic<bool> isCapoMode { false };
+    std::atomic<bool> isSynthMode { false };
+    std::atomic<bool> isPadMode { false };
+    std::atomic<bool> isFeedbackActive { false };
+    std::atomic<bool> isChorusMode { false };
+    
+    std::atomic<float> whammyWetBlend { 1.0f };
+    std::atomic<float> whammyGlide { 0.002f };
+    
+    std::atomic<float> freezeWetBlend { 0.9f };
+    std::atomic<float> capoWetBlend   { 1.0f };
+    std::atomic<float> synthWetBlend  { 1.0f };
+    std::atomic<float> padWetBlend    { 0.6f };
+
+    std::atomic<float> synthDrive { 45.0f };
+    std::atomic<float> synthAttack { 0.1f };
+    std::atomic<float> synthRelease { 0.005f };
+    std::atomic<float> synthFilterCutoff { 0.3f };
+    std::atomic<float> synthFilterEnvDepth { 0.8f };
+    std::atomic<float> synthVolumeBoost { 0.1f };
+
+    std::atomic<float> padAttack { 0.00002f };
+    std::atomic<float> padRelease { 0.000005f };
+    std::atomic<float> padFilterCutoff { 0.05f };
+    std::atomic<float> padVolumeBoost { 3.0f };
+
+    std::atomic<bool> freezePadBends { true };
+    std::atomic<int> targetFreezeLength { 22050 };
+    std::atomic<float> freezeFadeIn { 0.0002f };
+    std::atomic<float> freezeFadeOut { 0.00005f };
+    
+    std::atomic<bool> harmonizerStereo { true };
+    std::atomic<float> harmonyDryVol { 1.0f };
+    std::atomic<float> harmonyWetVol { 1.0f };
+
+    std::atomic<int> feedbackHarmonicIndex { 0 };
+    std::atomic<float> feedbackGateThreshold { 0.005f };
+    std::atomic<float> feedbackAcousticDistance { 20.0f };
+    std::atomic<float> feedbackBloomPoint { 0.1f };
+    std::atomic<float> feedbackMudFilter { 0.05f };
+    
+    std::atomic<float> feedbackSwellSpeed { 0.000011f };
+    std::atomic<float> feedbackSwellCurve { 3.0f };
+    std::atomic<float> feedbackLfoSpeed { 5.0f };
+    std::atomic<float> feedbackLfoDepth { 15.0f };
+    std::atomic<float> feedbackSaturationDrive { 30.0f };
+
+    std::atomic<float> feedbackLowPassWarmth { 0.1f };
+    std::atomic<float> feedbackMixLevel { 0.85f };
+    std::atomic<float> feedbackMuteRelease { 0.005f };
+    std::atomic<float> feedbackBypassDecay { 0.0001f };
+
+    std::atomic<float> chorusLfoSpeed { 1.5f };
+    std::atomic<float> chorusLfoDepth { 15.0f };
+    std::atomic<float> chorusMixLevel { 0.5f };
+    std::atomic<float> chorusVoiceSeparation { 180.0f };
+
+    std::atomic<float> swellSensitivity { 0.015f };
+    std::atomic<float> swellAttack { 0.00015f };
+    std::atomic<float> swellRelease { 0.002f };
+
+    std::atomic<float> ui_audio_level { 0.0f };
+    std::atomic<float> ui_output_level { 0.0f };
+
+    std::atomic<int> targetWindowSize { 4096 };
+    std::atomic<int> latencyMode { 2 };
+
+    void updateLUT();
+
+private:
+    static constexpr int MAX_BUFFER_SIZE = 65536;
+    float delayBuffer[MAX_BUFFER_SIZE] = { 0.0f };
+    int writeIndex = 0;
+
+    static constexpr int HANN_LUT_SIZE = 8192;
+    float hannLUT[HANN_LUT_SIZE] = { 0.0f };
+
+    float currentWindowSize = 4096.0f;
+    float currentSampleRate = 44100.0f;
+    
+    float tap1 = 0.0f, tap2 = 1024.0f, ratio1 = 1.0f;
+    float tap1_2 = 0.0f, tap2_2 = 1024.0f, ratio2 = 1.0f;
+    
+    float tap1_dry = 0.0f, tap2_dry = 1024.0f, ratioDry = 1.0f;
+    
+    std::atomic<float> harmonyRatio { 1.0f };
+
+    float dc_state_in = 0.0f;
+    float dc_state_out = 0.0f;
+    
+    bool wasFrozen = false;
+    float freezeBuffer[MAX_BUFFER_SIZE] = { 0.0f };
+    int freezeLength = 22050;
+    int freezeWriteIdx = 0;
+    int freezePlayCounter = 0;
+    int freezeStartIdx = 0;
+    float freezeRamp = 0.0f;
+    
+    float apf1Buffer[1009] = { 0.0f }; int apf1Idx = 0;
+    float apf2Buffer[863] = { 0.0f };  int apf2Idx = 0;
+
+    static constexpr int PITCH_LUT_SIZE = 16384;
+    float pitchShiftLUT[2][PITCH_LUT_SIZE];
+    std::atomic<int> activeLutIndex { 0 };
+
+    float lastShiftedOutput = 0.0f;
+    float padEnvelope = 0.0f, padFilter = 0.0f;
+    float synthFilter = 0.0f, synthEnvelope = 0.0f;
+    
+    float feedbackFilter = 0.0f, feedbackLfoPhase = 0.0f, chorusLfoPhase = 0.0f;
+    
+    float inputEnvelope = 0.0f, fbHpfState = 0.0f;
+    float fbDelayBuffer[32768] = { 0.0f };
+    int fbDelayWriteIdx = 0;
+    
+    float swellGain = 0.0f;
+    float feedbackRamp = 0.0f;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MultiFxProcessor)
+};
