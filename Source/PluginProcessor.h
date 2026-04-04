@@ -5,7 +5,7 @@
 #include <atomic>
 #include <algorithm>
 
-class MultiFxProcessor  : public juce::AudioProcessor
+class MultiFxProcessor  : public juce::AudioProcessor, public juce::Thread
 {
 public:
     MultiFxProcessor();
@@ -41,12 +41,8 @@ public:
     std::atomic<bool> isEffectOn { true };
     std::atomic<bool> isSwellActive { false };
     
-    // FIX: Restored the Volume Pedal mode missing from VST
     std::atomic<bool> isVolumeMode { false };
     std::atomic<float> volumePedalGain { 1.0f };
-
-    // FIX: Thread-safe flag prevents GUI from crashing Audio Thread
-    std::atomic<bool> lutNeedsUpdate { true };
     
     std::atomic<bool> isHarmonizerMode { false };
     std::atomic<bool> isCapoMode { false };
@@ -116,9 +112,13 @@ public:
     std::atomic<int> targetWindowSize { 4096 };
     std::atomic<int> latencyMode { 2 };
 
-    void updateLUT();
+    void triggerLutUpdate();
+    void calculateLUTInBackground();
+    void run() override;
 
 private:
+    juce::WaitableEvent lutUpdateEvent;
+
     static constexpr int MAX_BUFFER_SIZE = 65536;
     float delayBuffer[MAX_BUFFER_SIZE] = { 0.0f };
     int writeIndex = 0;
@@ -166,6 +166,15 @@ private:
     
     float swellGain = 0.0f;
     float feedbackRamp = 0.0f;
+
+    juce::SmoothedValue<float> smoothedInputGain;
+    juce::SmoothedValue<float> smoothedOutputGain;
+    juce::SmoothedValue<float> smoothedVolGain;
+    juce::SmoothedValue<float> smoothedWBlend;
+    juce::SmoothedValue<float> smoothedFBlend;
+    juce::SmoothedValue<float> smoothedCpBlend;
+    juce::SmoothedValue<float> smoothedSyBlend;
+    juce::SmoothedValue<float> smoothedPdBlend;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MultiFxProcessor)
 };

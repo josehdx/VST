@@ -143,9 +143,7 @@ MultiFxEditor::MultiFxEditor (MultiFxProcessor& p) : AudioProcessorEditor (&p), 
         int nextMode = (current + dir + 9) % 9;
         audioProcessor.activeEffectMode.store(nextMode);
         audioProcessor.isEffectOn.store(nextMode != 1);
-        
-        // FIX: Replaced direct updateLUT call with thread-safe atomic flag
-        audioProcessor.lutNeedsUpdate.store(true, std::memory_order_release);
+        audioProcessor.triggerLutUpdate();
         resized();
     };
 
@@ -168,7 +166,7 @@ MultiFxEditor::MultiFxEditor (MultiFxProcessor& p) : AudioProcessorEditor (&p), 
     harmonicButton.onClick = [this] {
         int current = audioProcessor.feedbackHarmonicIndex.load();
         audioProcessor.feedbackHarmonicIndex.store((current + 1) % 5);
-        audioProcessor.lutNeedsUpdate.store(true, std::memory_order_release);
+        audioProcessor.triggerLutUpdate();
     };
 
     latencyButton.onClick = [this]() {
@@ -210,7 +208,7 @@ MultiFxEditor::MultiFxEditor (MultiFxProcessor& p) : AudioProcessorEditor (&p), 
         
         float val = audioProcessor.effectMemory[idx].load();
         audioProcessor.effectMemory[idx].store(std::clamp(val + amt, -24.0f, 24.0f));
-        audioProcessor.lutNeedsUpdate.store(true, std::memory_order_release);
+        audioProcessor.triggerLutUpdate();
     };
 
     upButton1.onClick = [this, modifyValue] { modifyValue(false, 1.0f); };
