@@ -28,8 +28,8 @@ public:
     void setCurrentProgram (int index) override {}
     const juce::String getProgramName (int index) override { return {}; }
     void changeProgramName (int index, const juce::String& newName) override {}
-    void getStateInformation (juce::MemoryBlock& destData) override {}
-    void setStateInformation (const void* data, int sizeInBytes) override {}
+    void getStateInformation (juce::MemoryBlock& destData) override;
+    void setStateInformation (const void* data, int sizeInBytes) override;
 
     std::atomic<int> activeEffectMode { 0 };
     std::atomic<float> effectMemory[9];
@@ -40,6 +40,13 @@ public:
     
     std::atomic<bool> isEffectOn { true };
     std::atomic<bool> isSwellActive { false };
+    
+    // FIX: Restored the Volume Pedal mode missing from VST
+    std::atomic<bool> isVolumeMode { false };
+    std::atomic<float> volumePedalGain { 1.0f };
+
+    // FIX: Thread-safe flag prevents GUI from crashing Audio Thread
+    std::atomic<bool> lutNeedsUpdate { true };
     
     std::atomic<bool> isHarmonizerMode { false };
     std::atomic<bool> isCapoMode { false };

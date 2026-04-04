@@ -26,6 +26,150 @@ MultiFxProcessor::MultiFxProcessor()
 
 MultiFxProcessor::~MultiFxProcessor() {}
 
+void MultiFxProcessor::getStateInformation (juce::MemoryBlock& destData)
+{
+    juce::MemoryOutputStream stream(destData, true);
+    stream.writeInt(activeEffectMode.load());
+    for (int i = 0; i < 9; i++) stream.writeFloat(effectMemory[i].load());
+    
+    stream.writeFloat(inputGain.load());
+    stream.writeFloat(outputGain.load());
+    stream.writeInt(lastPitchWheelValue.load());
+    
+    stream.writeBool(isEffectOn.load());
+    stream.writeBool(isSwellActive.load());
+    stream.writeBool(isVolumeMode.load());
+    
+    stream.writeFloat(whammyWetBlend.load());
+    stream.writeFloat(whammyGlide.load());
+    stream.writeFloat(freezeWetBlend.load());
+    stream.writeFloat(capoWetBlend.load());
+    stream.writeFloat(synthWetBlend.load());
+    stream.writeFloat(padWetBlend.load());
+
+    stream.writeFloat(synthDrive.load());
+    stream.writeFloat(synthAttack.load());
+    stream.writeFloat(synthRelease.load());
+    stream.writeFloat(synthFilterCutoff.load());
+    stream.writeFloat(synthFilterEnvDepth.load());
+    stream.writeFloat(synthVolumeBoost.load());
+
+    stream.writeFloat(padAttack.load());
+    stream.writeFloat(padRelease.load());
+    stream.writeFloat(padFilterCutoff.load());
+    stream.writeFloat(padVolumeBoost.load());
+
+    stream.writeBool(freezePadBends.load());
+    stream.writeInt(targetFreezeLength.load());
+    stream.writeFloat(freezeFadeIn.load());
+    stream.writeFloat(freezeFadeOut.load());
+
+    stream.writeBool(harmonizerStereo.load());
+    stream.writeFloat(harmonyDryVol.load());
+    stream.writeFloat(harmonyWetVol.load());
+
+    stream.writeInt(feedbackHarmonicIndex.load());
+    stream.writeFloat(feedbackGateThreshold.load());
+    stream.writeFloat(feedbackAcousticDistance.load());
+    stream.writeFloat(feedbackBloomPoint.load());
+    stream.writeFloat(feedbackMudFilter.load());
+    stream.writeFloat(feedbackSwellSpeed.load());
+    stream.writeFloat(feedbackSwellCurve.load());
+    stream.writeFloat(feedbackLfoSpeed.load());
+    stream.writeFloat(feedbackLfoDepth.load());
+    stream.writeFloat(feedbackSaturationDrive.load());
+    stream.writeFloat(feedbackLowPassWarmth.load());
+    stream.writeFloat(feedbackMixLevel.load());
+    stream.writeFloat(feedbackMuteRelease.load());
+    stream.writeFloat(feedbackBypassDecay.load());
+
+    stream.writeFloat(chorusLfoSpeed.load());
+    stream.writeFloat(chorusLfoDepth.load());
+    stream.writeFloat(chorusMixLevel.load());
+    stream.writeFloat(chorusVoiceSeparation.load());
+
+    stream.writeFloat(swellSensitivity.load());
+    stream.writeFloat(swellAttack.load());
+    stream.writeFloat(swellRelease.load());
+
+    stream.writeInt(targetWindowSize.load());
+    stream.writeInt(latencyMode.load());
+}
+
+void MultiFxProcessor::setStateInformation (const void* data, int sizeInBytes)
+{
+    juce::MemoryInputStream stream(data, static_cast<size_t>(sizeInBytes), false);
+    if (sizeInBytes > 0) {
+        activeEffectMode.store(stream.readInt());
+        for (int i = 0; i < 9; i++) effectMemory[i].store(stream.readFloat());
+        
+        inputGain.store(stream.readFloat());
+        outputGain.store(stream.readFloat());
+        lastPitchWheelValue.store(stream.readInt());
+        
+        isEffectOn.store(stream.readBool());
+        isSwellActive.store(stream.readBool());
+        isVolumeMode.store(stream.readBool());
+        
+        whammyWetBlend.store(stream.readFloat());
+        whammyGlide.store(stream.readFloat());
+        freezeWetBlend.store(stream.readFloat());
+        capoWetBlend.store(stream.readFloat());
+        synthWetBlend.store(stream.readFloat());
+        padWetBlend.store(stream.readFloat());
+
+        synthDrive.store(stream.readFloat());
+        synthAttack.store(stream.readFloat());
+        synthRelease.store(stream.readFloat());
+        synthFilterCutoff.store(stream.readFloat());
+        synthFilterEnvDepth.store(stream.readFloat());
+        synthVolumeBoost.store(stream.readFloat());
+
+        padAttack.store(stream.readFloat());
+        padRelease.store(stream.readFloat());
+        padFilterCutoff.store(stream.readFloat());
+        padVolumeBoost.store(stream.readFloat());
+
+        freezePadBends.store(stream.readBool());
+        targetFreezeLength.store(stream.readInt());
+        freezeFadeIn.store(stream.readFloat());
+        freezeFadeOut.store(stream.readFloat());
+
+        harmonizerStereo.store(stream.readBool());
+        harmonyDryVol.store(stream.readFloat());
+        harmonyWetVol.store(stream.readFloat());
+
+        feedbackHarmonicIndex.store(stream.readInt());
+        feedbackGateThreshold.store(stream.readFloat());
+        feedbackAcousticDistance.store(stream.readFloat());
+        feedbackBloomPoint.store(stream.readFloat());
+        feedbackMudFilter.store(stream.readFloat());
+        feedbackSwellSpeed.store(stream.readFloat());
+        feedbackSwellCurve.store(stream.readFloat());
+        feedbackLfoSpeed.store(stream.readFloat());
+        feedbackLfoDepth.store(stream.readFloat());
+        feedbackSaturationDrive.store(stream.readFloat());
+        feedbackLowPassWarmth.store(stream.readFloat());
+        feedbackMixLevel.store(stream.readFloat());
+        feedbackMuteRelease.store(stream.readFloat());
+        feedbackBypassDecay.store(stream.readFloat());
+
+        chorusLfoSpeed.store(stream.readFloat());
+        chorusLfoDepth.store(stream.readFloat());
+        chorusMixLevel.store(stream.readFloat());
+        chorusVoiceSeparation.store(stream.readFloat());
+
+        swellSensitivity.store(stream.readFloat());
+        swellAttack.store(stream.readFloat());
+        swellRelease.store(stream.readFloat());
+
+        targetWindowSize.store(stream.readInt());
+        latencyMode.store(stream.readInt());
+
+        lutNeedsUpdate.store(true, std::memory_order_release);
+    }
+}
+
 void MultiFxProcessor::updateLUT()
 {
     int mode = activeEffectMode.load(std::memory_order_relaxed);
@@ -54,7 +198,8 @@ void MultiFxProcessor::updateLUT()
             totalShift = basePitch + dynamicBend;
         } else {
             float intervals[5] = { 0.0f, 12.0f, 19.0f, 24.0f, 28.0f };
-            totalShift = intervals[feedbackHarmonicIndex.load(std::memory_order_relaxed) % 5];
+            unsigned int safeIndex = (unsigned int)std::max(0, feedbackHarmonicIndex.load(std::memory_order_relaxed));
+            totalShift = intervals[safeIndex % 5];
         }
         pitchShiftLUT[writeIdx][i] = std::pow(2.0f, totalShift / 12.0f);
     }
@@ -90,11 +235,133 @@ void MultiFxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
     bool effectOn = isEffectOn.load(std::memory_order_relaxed);
     bool swellActive = isSwellActive.load(std::memory_order_relaxed) || (mode == 8 && effectOn);
     int pWheel = lastPitchWheelValue.load(std::memory_order_relaxed);
+    
+    bool updateNeeded = lutNeedsUpdate.exchange(false, std::memory_order_acquire);
+
+    for (const auto midiMessage : midiMessages) {
+        auto msg = midiMessage.getMessage();
+        if (msg.isPitchWheel()) {
+            pWheel = msg.getPitchWheelValue();
+            lastPitchWheelValue.store(pWheel, std::memory_order_relaxed);
+        } else if (msg.isController()) {
+            int ccNum = msg.getControllerNumber();
+            int ccVal = msg.getControllerValue();
+            
+            if (ccNum == 20) {
+                isVolumeMode.store(ccVal >= 64);
+                if (ccVal < 64) volumePedalGain.store(1.0f);
+            } else if (ccNum == 8 && mode == 1) {
+                isEffectOn.store(ccVal >= 64);
+                effectOn = (ccVal >= 64);
+            } else if (ccNum == 9 && mode == 2) {
+                isEffectOn.store(ccVal >= 64);
+                effectOn = (ccVal >= 64);
+            } else if (ccNum == 10 && mode == 3) {
+                isEffectOn.store(ccVal >= 64);
+                effectOn = (ccVal >= 64);
+            } else if (ccNum == 12 && mode == 4) {
+                isEffectOn.store(ccVal >= 64);
+                effectOn = (ccVal >= 64);
+            } else if (ccNum == 13 && mode == 5) {
+                isEffectOn.store(ccVal >= 64);
+                effectOn = (ccVal >= 64);
+            } else if (ccNum == 14 && mode == 6) {
+                isEffectOn.store(ccVal >= 64);
+                effectOn = (ccVal >= 64);
+            } else if (ccNum == 15 && mode == 7) {
+                isEffectOn.store(ccVal >= 64);
+                effectOn = (ccVal >= 64);
+            } else if (ccNum == 16 && mode == 8) {
+                isSwellActive.store(ccVal >= 64);
+                swellActive = (ccVal >= 64) || (mode == 8 && effectOn);
+            } else if (ccNum == 7) {
+                if (ccVal >= 64) {
+                    isEffectOn.store(false);
+                    effectOn = false;
+                } else {
+                    activeEffectMode.store(0);
+                    mode = 0;
+                    isEffectOn.store(true);
+                    effectOn = true;
+                }
+                updateNeeded = true;
+            } else if (ccNum == 11) {
+                int m = juce::jmap(ccVal, 0, 127, 0, 16383);
+                pWheel = m;
+                lastPitchWheelValue.store(m, std::memory_order_relaxed);
+            } else if (ccNum == 4 && ccVal >= 64) {
+                mode = (mode == 0) ? 8 : (mode - 1);
+                activeEffectMode.store(mode);
+                effectOn = (mode != 1);
+                isEffectOn.store(effectOn);
+                updateNeeded = true;
+            } else if (ccNum == 5 && ccVal >= 64) {
+                mode = (mode + 1) % 9;
+                activeEffectMode.store(mode);
+                effectOn = (mode != 1);
+                isEffectOn.store(effectOn);
+                updateNeeded = true;
+            } else if (ccNum == 18) {
+                if (mode == 0 || mode == 1) {
+                    float val = effectMemory[0].load();
+                    effectMemory[0].store(std::clamp(val + (ccVal < 64 ? 1.0f : -1.0f), -24.0f, 24.0f));
+                } else if (mode == 4) {
+                    float val = effectMemory[4].load();
+                    effectMemory[4].store(std::clamp(val + (ccVal < 64 ? 1.0f : -1.0f), -24.0f, 24.0f));
+                } else if (mode == 2) {
+                    int currentFb = feedbackHarmonicIndex.load();
+                    feedbackHarmonicIndex.store((currentFb + (ccVal < 64 ? 1 : 4)) % 5);
+                } else {
+                    int slot = mode;
+                    if (mode == 5) slot = 6;
+                    else if (mode == 6) slot = 7;
+                    else if (mode == 7) slot = 8;
+                    if (slot != 8) {
+                        float val = effectMemory[slot].load();
+                        effectMemory[slot].store(std::clamp(val + (ccVal < 64 ? 1.0f : -1.0f), -24.0f, 24.0f));
+                    }
+                }
+                updateNeeded = true;
+            } else if (ccNum == 17) {
+                if (mode == 0 || mode == 1) {
+                    float val = effectMemory[5].load();
+                    effectMemory[5].store(std::clamp(val + (ccVal < 64 ? 1.0f : -1.0f), -24.0f, 24.0f));
+                } else if (mode == 4) {
+                    float val = effectMemory[4].load();
+                    effectMemory[4].store(std::clamp(val + (ccVal < 64 ? 0.01f : -0.01f), -24.0f, 24.0f));
+                } else if (mode == 2) {
+                    int currentFb = feedbackHarmonicIndex.load();
+                    feedbackHarmonicIndex.store((currentFb + (ccVal < 64 ? 1 : 4)) % 5);
+                } else {
+                    int slot = mode;
+                    if (mode == 5) slot = 6;
+                    else if (mode == 6) slot = 7;
+                    else if (mode == 7) slot = 8;
+                    if (slot != 8) {
+                        float val = effectMemory[slot].load();
+                        effectMemory[slot].store(std::clamp(val + (ccVal < 64 ? 1.0f : -1.0f), -24.0f, 24.0f));
+                    }
+                }
+                updateNeeded = true;
+            }
+        }
+    }
+    
+    // FIX: Safely and exclusively build the LUT arrays in the audio thread when prompted
+    if (updateNeeded) {
+        updateLUT();
+    }
+    
     int lutReadIdx = activeLutIndex.load(std::memory_order_relaxed);
+    
+    if (isVolumeMode.load(std::memory_order_relaxed)) {
+        volumePedalGain.store((float)pWheel / 16383.0f, std::memory_order_relaxed);
+    }
     
     float inGain = inputGain.load(std::memory_order_relaxed);
     float outGain = outputGain.load(std::memory_order_relaxed);
     float wGlide = whammyGlide.load(std::memory_order_relaxed);
+    float volGain = isVolumeMode.load(std::memory_order_relaxed) ? volumePedalGain.load(std::memory_order_relaxed) : 1.0f;
     
     float sens = swellSensitivity.load(std::memory_order_relaxed);
     float sAtt = swellAttack.load(std::memory_order_relaxed);
@@ -164,14 +431,6 @@ void MultiFxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
     }
     wasFrozen = currentFreezeTrigger;
 
-    for (const auto midiMessage : midiMessages) {
-        auto msg = midiMessage.getMessage();
-        if (msg.isPitchWheel()) {
-            pWheel = msg.getPitchWheelValue();
-            lastPitchWheelValue.store(pWheel, std::memory_order_relaxed);
-        }
-    }
-    
     auto* channelDataL = buffer.getWritePointer(0);
     auto* channelDataR = buffer.getNumChannels() > 1 ? buffer.getWritePointer(1) : nullptr;
     int numSamples = buffer.getNumSamples();
@@ -201,16 +460,25 @@ void MultiFxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
         int idx1 = std::clamp((int)((t1 / currentWindowSize) * (HANN_LUT_SIZE - 1)), 0, HANN_LUT_SIZE - 1);
         int idx2 = std::clamp((int)((t2 / currentWindowSize) * (HANN_LUT_SIZE - 1)), 0, HANN_LUT_SIZE - 1);
         
-        t1 = std::fmod(t1 + rate + currentWindowSize, currentWindowSize);
-        t2 = std::fmod(t2 + rate + currentWindowSize, currentWindowSize);
+        t1 += rate;
+        if (t1 >= currentWindowSize) t1 -= currentWindowSize;
+        else if (t1 < 0.0f) t1 += currentWindowSize;
+
+        t2 += rate;
+        if (t2 >= currentWindowSize) t2 -= currentWindowSize;
+        else if (t2 < 0.0f) t2 += currentWindowSize;
         
         return (s1 * hannLUT[idx1]) + (s2 * hannLUT[idx2]);
     };
 
     for (int i = 0; i < numSamples; ++i) {
         
-        float inputR = channelDataR ? channelDataR[i] : 0.0f;
-        float raw_input = (channelDataL[i] + inputR) * 0.5f * inGain;
+        float raw_input;
+        if (channelDataR) {
+            raw_input = (channelDataL[i] + channelDataR[i]) * 0.5f * inGain;
+        } else {
+            raw_input = channelDataL[i] * inGain;
+        }
         
         float input = raw_input - dc_state_in + 0.995f * dc_state_out;
         dc_state_in = raw_input;
@@ -402,8 +670,8 @@ void MultiFxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
             shiftedOutputR = (shiftedOutputR * 0.6f) + (freezeOut * 0.7f * fBlend);
         }
 
-        float finalOutL = std::clamp(shiftedOutputL * outGain * swellGain, -1.0f, 1.0f);
-        float finalOutR = std::clamp(shiftedOutputR * outGain * swellGain, -1.0f, 1.0f);
+        float finalOutL = std::clamp(shiftedOutputL * outGain * swellGain * volGain, -1.0f, 1.0f);
+        float finalOutR = std::clamp(shiftedOutputR * outGain * swellGain * volGain, -1.0f, 1.0f);
         
         channelDataL[i] = finalOutL;
         if (channelDataR) channelDataR[i] = finalOutR;

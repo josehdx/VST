@@ -143,7 +143,9 @@ MultiFxEditor::MultiFxEditor (MultiFxProcessor& p) : AudioProcessorEditor (&p), 
         int nextMode = (current + dir + 9) % 9;
         audioProcessor.activeEffectMode.store(nextMode);
         audioProcessor.isEffectOn.store(nextMode != 1);
-        audioProcessor.updateLUT();
+        
+        // FIX: Replaced direct updateLUT call with thread-safe atomic flag
+        audioProcessor.lutNeedsUpdate.store(true, std::memory_order_release);
         resized();
     };
 
@@ -166,7 +168,7 @@ MultiFxEditor::MultiFxEditor (MultiFxProcessor& p) : AudioProcessorEditor (&p), 
     harmonicButton.onClick = [this] {
         int current = audioProcessor.feedbackHarmonicIndex.load();
         audioProcessor.feedbackHarmonicIndex.store((current + 1) % 5);
-        audioProcessor.updateLUT();
+        audioProcessor.lutNeedsUpdate.store(true, std::memory_order_release);
     };
 
     latencyButton.onClick = [this]() {
@@ -208,7 +210,7 @@ MultiFxEditor::MultiFxEditor (MultiFxProcessor& p) : AudioProcessorEditor (&p), 
         
         float val = audioProcessor.effectMemory[idx].load();
         audioProcessor.effectMemory[idx].store(std::clamp(val + amt, -24.0f, 24.0f));
-        audioProcessor.updateLUT();
+        audioProcessor.lutNeedsUpdate.store(true, std::memory_order_release);
     };
 
     upButton1.onClick = [this, modifyValue] { modifyValue(false, 1.0f); };
@@ -414,8 +416,6 @@ void MultiFxEditor::resized()
     releaseSlider.setBounds(centerX + 15, 300, 50, 50);
     decaySlider.setBounds(centerX + 95, 300, 50, 50);
 
-    // FIX: Set explicit visibility for all sliders and buttons
-    // to prevent components drawing on top of each other!
     int mode = audioProcessor.activeEffectMode.load();
     bool isWhammy = (mode == 0);
     bool isFreeze = (mode == 1);
@@ -545,7 +545,12 @@ void MultiFxEditor::timerCallback()
     
     if (mode == 2) {
         juce::String h[] = {"1st", "2nd", "3rd", "4th", "5th"};
-        harmonicButton.setButtonText(h[audioProcessor.feedbackHarmonicIndex.load()]);
+        int safeIdx = std::clamp((int)audioProcessor.feedbackHarmonicIndex.load(), 0, 4);
+        harmonicButton.setButtonText(h[safeIdx]);
+    }
+    
+    if (!expressionSlider.isMouseButtonDown()) {
+        expressionSlider.setValue(audioProcessor.lastPitchWheelValue.load(), juce::dontSendNotification);
     }
     
     repaint();
