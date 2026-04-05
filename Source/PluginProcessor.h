@@ -117,7 +117,6 @@ public:
     void run() override;
 
 private:
-    // FIX: Lock-free atomic signaling flag replaces the dangerous WaitableEvent
     std::atomic<bool> lutNeedsUpdate { false };
 
     static constexpr int MAX_BUFFER_SIZE = 65536;
@@ -152,7 +151,9 @@ private:
     float apf2Buffer[863] = { 0.0f };  int apf2Idx = 0;
 
     static constexpr int PITCH_LUT_SIZE = 16384;
-    float pitchShiftLUT[2][PITCH_LUT_SIZE];
+    
+    // FIX: Triple Buffering to completely eliminate read/write thread collisions
+    float pitchShiftLUT[3][PITCH_LUT_SIZE];
     
     std::atomic<int> activeLutIndex { 0 };
     std::atomic<int> currentlyReadingLut { 0 };

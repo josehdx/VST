@@ -19,10 +19,12 @@ MultiFxProcessor::MultiFxProcessor()
     for (int i = 0; i < PITCH_LUT_SIZE; i++) {
         pitchShiftLUT[0][i] = 1.0f;
         pitchShiftLUT[1][i] = 1.0f;
+        pitchShiftLUT[2][i] = 1.0f;
     }
 
+    // Classic Half-Sine Window Implementation
     for (int i = 0; i < HANN_LUT_SIZE; i++) {
-        hannLUT[i] = 0.5f * (1.0f - std::cos(juce::MathConstants<float>::twoPi * ((float)i / (float)(HANN_LUT_SIZE - 1))));
+        hannLUT[i] = std::sin(juce::MathConstants<float>::pi * ((float)i / (float)(HANN_LUT_SIZE - 1)));
     }
     
     calculateLUTInBackground();
@@ -32,7 +34,7 @@ MultiFxProcessor::MultiFxProcessor()
 MultiFxProcessor::~MultiFxProcessor()
 {
     signalThreadShouldExit();
-    notify(); // FIX: instantly wakes the Thread::wait() sleep loop so shutdown is immediate
+    notify();
     stopThread(2000);
 }
 
@@ -192,13 +194,11 @@ void MultiFxProcessor::setStateInformation (const void* data, int sizeInBytes)
     }
 }
 
-// FIX: A purely lock-free, 100% Real-Time safe notification mechanism
 void MultiFxProcessor::triggerLutUpdate()
 {
     lutNeedsUpdate.store(true, std::memory_order_release);
 }
 
-// FIX: Background thread yields gracefully to OS, completely eliminating the kernel lock syscall
 void MultiFxProcessor::run()
 {
     while (!threadShouldExit())
@@ -207,7 +207,7 @@ void MultiFxProcessor::run()
         {
             calculateLUTInBackground();
         }
-        wait(5); // Sleep the background thread for 5ms to avoid choking the OS
+        wait(5);
     }
 }
 
@@ -217,7 +217,15 @@ void MultiFxProcessor::calculateLUTInBackground()
     float harmRatio = (mode == 3) ? std::pow(2.0f, effectMemory[3].load(std::memory_order_relaxed) / 12.0f) : 1.0f;
     harmonyRatio.store(harmRatio, std::memory_order_relaxed);
 
-    int writeIdx = 1 - currentlyReadingLut.load(std::memory_order_acquire);
+    int currentRead = currentlyReadingLut.load(std::memory_order_acquire);
+    int currentActive = activeLutIndex.load(std::memory_order_acquire);
+    
+    // FIX: Lock-Free Triple Buffering guarantees the background thread will NEVER
+    // touch the array the audio thread is looking at, eliminating the lap crash
+    int writeIdx = 0;
+    while (writeIdx == currentRead || writeIdx == currentActive) {
+        writeIdx++;
+    }
 
     for (int i = 0; i < PITCH_LUT_SIZE; i++) {
         float totalShift = 0.0f;
@@ -592,7 +600,8 @@ void MultiFxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
             if (inputEnvelope > sens) swellGain = std::min(1.0f, swellGain + sAtt);
             else swellGain = std::max(0.0f, swellGain - sRel);
         } else {
-            swellGain = 1.0f;
+            // FIX: Graceful volume ramp replaces the instant step-change pop
+            swellGain = std::min(1.0f, swellGain + 0.005f);
         }
 
         float writeVal = input;
