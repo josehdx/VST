@@ -170,13 +170,14 @@ MultiFxEditor::MultiFxEditor (MultiFxProcessor& p) : AudioProcessorEditor (&p), 
     };
 
     latencyButton.onClick = [this]() {
-        int mode = (audioProcessor.latencyMode.load() + 1) % 4;
-        audioProcessor.latencyMode.store(mode);
-        if (mode == 0) audioProcessor.targetWindowSize.store(1024);
-        else if (mode == 1) audioProcessor.targetWindowSize.store(2048);
-        else if (mode == 2) audioProcessor.targetWindowSize.store(4096);
-        else audioProcessor.targetWindowSize.store(8192);
-    };
+            int mode = (audioProcessor.latencyMode.load() + 1) % 4;
+            audioProcessor.latencyMode.store(mode);
+            if (mode == 0) audioProcessor.targetWindowSize.store(512);  // Ultra Low (Fastest!)
+            else if (mode == 1) audioProcessor.targetWindowSize.store(1024); // Low
+            else if (mode == 2) audioProcessor.targetWindowSize.store(2048); // Mid
+            else audioProcessor.targetWindowSize.store(4096); // High (Safest for Bass)
+        };
+    
     addAndMakeVisible(latencyButton);
     
     freezeRouteButton.onClick = [this] { audioProcessor.freezePadBends.store(!audioProcessor.freezePadBends.load()); };

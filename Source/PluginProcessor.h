@@ -4,6 +4,7 @@
 #include <cmath>
 #include <atomic>
 #include <algorithm>
+#include <memory>
 
 class MultiFxProcessor  : public juce::AudioProcessor, public juce::Thread
 {
@@ -119,7 +120,9 @@ public:
 private:
     std::atomic<bool> lutNeedsUpdate { false };
 
-    static constexpr int MAX_BUFFER_SIZE = 65536;
+    std::unique_ptr<juce::dsp::Oversampling<float>> oversampler;
+
+    static constexpr int MAX_BUFFER_SIZE = 262144;
     float delayBuffer[MAX_BUFFER_SIZE] = { 0.0f };
     int writeIndex = 0;
 
@@ -141,18 +144,17 @@ private:
     
     bool wasFrozen = false;
     float freezeBuffer[MAX_BUFFER_SIZE] = { 0.0f };
-    int freezeLength = 22050;
+    int freezeLength = 88200;
     int freezeWriteIdx = 0;
     int freezePlayCounter = 0;
     int freezeStartIdx = 0;
     float freezeRamp = 0.0f;
     
-    float apf1Buffer[1009] = { 0.0f }; int apf1Idx = 0;
-    float apf2Buffer[863] = { 0.0f };  int apf2Idx = 0;
+    float apf1Buffer[4036] = { 0.0f }; int apf1Idx = 0;
+    float apf2Buffer[3452] = { 0.0f }; int apf2Idx = 0;
 
     static constexpr int PITCH_LUT_SIZE = 16384;
     
-    // FIX: Triple Buffering to completely eliminate read/write thread collisions
     float pitchShiftLUT[3][PITCH_LUT_SIZE];
     
     std::atomic<int> activeLutIndex { 0 };
@@ -165,7 +167,7 @@ private:
     float feedbackFilter = 0.0f, feedbackLfoPhase = 0.0f, chorusLfoPhase = 0.0f;
     
     float inputEnvelope = 0.0f, fbHpfState = 0.0f;
-    float fbDelayBuffer[32768] = { 0.0f };
+    float fbDelayBuffer[131072] = { 0.0f };
     int fbDelayWriteIdx = 0;
     
     float swellGain = 0.0f;
