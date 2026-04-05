@@ -95,8 +95,8 @@ public:
 
     std::atomic<float> feedbackLowPassWarmth { 0.1f };
     std::atomic<float> feedbackMixLevel { 0.85f };
-    std::atomic<float> feedbackMuteRelease { 0.005f };
-    std::atomic<float> feedbackBypassDecay { 0.0001f };
+    std::atomic<float> feedbackMuteRelease { 0.0001f };
+    std::atomic<float> feedbackBypassDecay { 0.00001f };
 
     std::atomic<float> chorusLfoSpeed { 1.5f };
     std::atomic<float> chorusLfoDepth { 15.0f };
@@ -123,19 +123,35 @@ private:
     std::unique_ptr<juce::dsp::Oversampling<float>> oversampler;
 
     static constexpr int MAX_BUFFER_SIZE = 262144;
+    static constexpr int BUFFER_MASK = 262143;
     float delayBuffer[MAX_BUFFER_SIZE] = { 0.0f };
     int writeIndex = 0;
+    
+    static constexpr int FB_BUFFER_SIZE = 131072;
+    static constexpr int FB_BUFFER_MASK = 131071;
+    float fbDelayBuffer[FB_BUFFER_SIZE] = { 0.0f };
+    int fbDelayWriteIdx = 0;
+
+    static constexpr int HAAS_BUFFER_SIZE = 16384;
+    static constexpr int HAAS_BUFFER_MASK = 16383;
+    float haasBuffer[HAAS_BUFFER_SIZE] = { 0.0f };
+    int haasWriteIdx = 0;
 
     static constexpr int HANN_LUT_SIZE = 8192;
     float hannLUT[HANN_LUT_SIZE] = { 0.0f };
 
+    static constexpr int SINC_LUT_SIZE = 16384;
+    float sincLUT[SINC_LUT_SIZE] = { 0.0f };
+
     float currentWindowSize = 4096.0f;
     float currentSampleRate = 44100.0f;
     
-    float tap1 = 0.0f, tap2 = 1024.0f, ratio1 = 1.0f;
-    float tap1_2 = 0.0f, tap2_2 = 1024.0f, ratio2 = 1.0f;
-    
-    float tap1_dry = 0.0f, tap2_dry = 1024.0f, ratioDry = 1.0f;
+    int lastBaseWindowSize = 4096;
+    float diffusionPhase = 0.0f;
+
+    float tap1 = 0.0f, ratio1 = 1.0f;
+    float tap1_2 = 0.0f, ratio2 = 1.0f;
+    float tap1_2_R = 0.0f, ratio2_R = 1.0f;
     
     std::atomic<float> harmonyRatio { 1.0f };
 
@@ -154,22 +170,18 @@ private:
     float apf2Buffer[3452] = { 0.0f }; int apf2Idx = 0;
 
     static constexpr int PITCH_LUT_SIZE = 16384;
-    
     float pitchShiftLUT[3][PITCH_LUT_SIZE];
     
     std::atomic<int> activeLutIndex { 0 };
     std::atomic<int> currentlyReadingLut { 0 };
 
     float lastShiftedOutput = 0.0f;
-    float padEnvelope = 0.0f, padFilter = 0.0f;
+    float padEnvelope = 0.0f, padFilterL = 0.0f, padFilterR = 0.0f;
     float synthFilter = 0.0f, synthEnvelope = 0.0f;
     
     float feedbackFilter = 0.0f, feedbackLfoPhase = 0.0f, chorusLfoPhase = 0.0f;
     
     float inputEnvelope = 0.0f, fbHpfState = 0.0f;
-    float fbDelayBuffer[131072] = { 0.0f };
-    int fbDelayWriteIdx = 0;
-    
     float swellGain = 0.0f;
     float feedbackRamp = 0.0f;
 

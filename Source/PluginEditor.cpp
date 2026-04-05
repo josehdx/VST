@@ -191,19 +191,30 @@ MultiFxEditor::MultiFxEditor (MultiFxProcessor& p) : AudioProcessorEditor (&p), 
 
     // --- PARAMETER ADJUSTMENT BUTTONS (+/-) ---
     auto modifyValue = [this](bool isSecondary, float amount) {
-        int idx = audioProcessor.activeEffectMode.load();
+        int mode = audioProcessor.activeEffectMode.load();
+        
+        // 1. Safe Escape Clause for Feedback Harmonic
+        if (mode == 2) {
+            int currentFb = audioProcessor.feedbackHarmonicIndex.load();
+            audioProcessor.feedbackHarmonicIndex.store((currentFb + (amount > 0.0f ? 1 : 4)) % 5);
+            audioProcessor.triggerLutUpdate();
+            return;
+        }
+        
+        int idx = mode;
         float amt = amount;
 
-        if (idx == 0 || idx == 1) {
+        // 2. Safe Routing for Swell Mode Memory
+        if (mode == 0 || mode == 1 || mode == 8) {
             idx = isSecondary ? 5 : 0;
-        } else if (idx == 4) {
+        } else if (mode == 4) {
             idx = 4;
             if (isSecondary) amt = amount * 0.01f;
-        } else if (idx == 5) {
+        } else if (mode == 5) {
             idx = 6;
-        } else if (idx == 6) {
+        } else if (mode == 6) {
             idx = 7;
-        } else if (idx == 7) {
+        } else if (mode == 7) {
             idx = 8;
         }
         
