@@ -34,7 +34,8 @@ private:
     int lastActiveEffectMode = -1;
 
     juce::TextButton prevButton, onOffButton, carouselButton, latencyButton, freezeRouteButton, stereoRouteButton, harmonicButton;
-    juce::TextButton swellToggleButton{"SWELL: OFF"};
+    
+    juce::TextButton whammyToggle, freezeToggle, feedbackToggle, harmonyToggle, capoToggle, synthToggle, padToggle, chorusToggle, swellToggle;
     
     juce::Slider inputSlider, outputSlider, expressionSlider;
     juce::Slider freezeFadeInSlider, freezeLengthSlider, freezeFadeOutSlider;

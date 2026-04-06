@@ -40,12 +40,13 @@ public:
     std::atomic<float> outputGain { 1.0f };
     std::atomic<int> lastPitchWheelValue { 8192 };
     
+    // Global Effect States
     std::atomic<bool> isEffectOn { true };
+    std::atomic<bool> isWhammyActive { true };
+    std::atomic<bool> isFrozen { false };
     std::atomic<bool> isSwellActive { false };
-    
     std::atomic<bool> isVolumeMode { false };
     std::atomic<float> volumePedalGain { 1.0f };
-    
     std::atomic<bool> isHarmonizerMode { false };
     std::atomic<bool> isCapoMode { false };
     std::atomic<bool> isSynthMode { false };
