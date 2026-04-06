@@ -29,9 +29,18 @@ MultiFxEditor::MultiFxEditor (MultiFxProcessor& p) : AudioProcessorEditor (&p), 
         else if (mode == 6) audioProcessor.padWetBlend.store(val);
     };
 
-    // --- WHAMMY ---
+    // --- WHAMMY & VIBRATO ---
     setupRotary(whammyGlideSlider, audioProcessor.whammyGlide.load(), 0.0001, 0.05, 0.0001);
     whammyGlideSlider.onValueChange = [this] { audioProcessor.whammyGlide.store((float)whammyGlideSlider.getValue()); };
+    
+    setupRotary(vibratoSpeedSlider, audioProcessor.effectMemory[9].load(), 0.1, 20.0, 0.1);
+    vibratoSpeedSlider.onValueChange = [this] { audioProcessor.effectMemory[9].store((float)vibratoSpeedSlider.getValue()); audioProcessor.triggerLutUpdate(); };
+
+    setupRotary(vibratoDepthSlider, audioProcessor.vibratoDepth.load(), 0.0, 100.0, 1.0);
+    vibratoDepthSlider.onValueChange = [this] { audioProcessor.vibratoDepth.store((float)vibratoDepthSlider.getValue()); };
+
+    setupRotary(vibratoMixSlider, audioProcessor.vibratoWetBlend.load(), 0.0, 1.0, 0.01);
+    vibratoMixSlider.onValueChange = [this] { audioProcessor.vibratoWetBlend.store((float)vibratoMixSlider.getValue()); };
 
     // --- SWELL (VIOLIN) ---
     setupRotary(swellSensSlider, audioProcessor.swellSensitivity.load(), 0.001f, 0.1f, 0.001f);
@@ -133,31 +142,53 @@ MultiFxEditor::MultiFxEditor (MultiFxProcessor& p) : AudioProcessorEditor (&p), 
     resetPitchButton.onClick = [this] { expressionSlider.setValue(8192.0); };
     addAndMakeVisible(resetPitchButton);
 
-    // --- GLOBAL TOGGLE BUTTONS ---
-    auto setupToggle = [this](juce::TextButton& btn, std::atomic<bool>& val) {
+    // --- TRUE RADIO GROUP TOGGLE BUTTONS ---
+    auto setupToggle = [this](juce::TextButton& btn, std::atomic<bool>& val, int group) {
         addAndMakeVisible(btn);
-        btn.onClick = [this, &val] {
-            val.store(!val.load());
+        btn.onClick = [this, &val, group] {
+            bool turningOn = !val.load();
+            val.store(turningOn);
+            
+            // True Radio Group Limits (Unlocks the hardware barrier while keeping audio stable)
+            if (turningOn) {
+                if (group == 1) { // Group 1: Tap 1 Primary (Mutually Exclusive)
+                    if (&val != &audioProcessor.isWhammyActive) audioProcessor.isWhammyActive.store(false);
+                    if (&val != &audioProcessor.isCapoMode) audioProcessor.isCapoMode.store(false);
+                    if (&val != &audioProcessor.isSynthMode) audioProcessor.isSynthMode.store(false);
+                    if (&val != &audioProcessor.isPadMode) audioProcessor.isPadMode.store(false);
+                    if (&val != &audioProcessor.isVibratoMode) audioProcessor.isVibratoMode.store(false);
+                } else if (group == 2) { // Group 2: Tap 2 Mod (Mutually Exclusive)
+                    if (&val != &audioProcessor.isFeedbackActive) audioProcessor.isFeedbackActive.store(false);
+                    if (&val != &audioProcessor.isHarmonizerMode) audioProcessor.isHarmonizerMode.store(false);
+                    if (&val != &audioProcessor.isChorusMode) audioProcessor.isChorusMode.store(false);
+                }
+                // Group 0: Utility Effects (Freeze/Swell) can freely overlap
+            }
             audioProcessor.triggerLutUpdate();
         };
     };
-    setupToggle(whammyToggle, audioProcessor.isWhammyActive);
-    setupToggle(freezeToggle, audioProcessor.isFrozen);
-    setupToggle(feedbackToggle, audioProcessor.isFeedbackActive);
-    setupToggle(harmonyToggle, audioProcessor.isHarmonizerMode);
-    setupToggle(capoToggle, audioProcessor.isCapoMode);
-    setupToggle(synthToggle, audioProcessor.isSynthMode);
-    setupToggle(padToggle, audioProcessor.isPadMode);
-    setupToggle(chorusToggle, audioProcessor.isChorusMode);
-    setupToggle(swellToggle, audioProcessor.isSwellActive);
+    
+    // Group 1: Tap 1 Effects
+    setupToggle(whammyToggle, audioProcessor.isWhammyActive, 1);
+    setupToggle(capoToggle, audioProcessor.isCapoMode, 1);
+    setupToggle(synthToggle, audioProcessor.isSynthMode, 1);
+    setupToggle(padToggle, audioProcessor.isPadMode, 1);
+    setupToggle(vibratoToggle, audioProcessor.isVibratoMode, 1);
+    
+    // Group 2: Tap 2 Effects
+    setupToggle(feedbackToggle, audioProcessor.isFeedbackActive, 2);
+    setupToggle(harmonyToggle, audioProcessor.isHarmonizerMode, 2);
+    setupToggle(chorusToggle, audioProcessor.isChorusMode, 2);
+    
+    // Group 0: Safe Utility Effects
+    setupToggle(freezeToggle, audioProcessor.isFrozen, 0);
+    setupToggle(swellToggle, audioProcessor.isSwellActive, 0);
 
     // --- MAIN UI BUTTONS ---
     auto changeMode = [this](int dir) {
         int current = audioProcessor.activeEffectMode.load();
-        int nextMode = (current + dir + 9) % 9;
+        int nextMode = (current + dir + 10) % 10;
         audioProcessor.activeEffectMode.store(nextMode);
-        audioProcessor.isEffectOn.store(true);
-        audioProcessor.triggerLutUpdate();
         resized();
     };
 
@@ -165,7 +196,21 @@ MultiFxEditor::MultiFxEditor (MultiFxProcessor& p) : AudioProcessorEditor (&p), 
     prevButton.onClick = [this, changeMode] { changeMode(-1); };
     addAndMakeVisible(prevButton);
     
-    onOffButton.onClick = [this] { audioProcessor.isEffectOn.store(!audioProcessor.isEffectOn.load()); };
+    // Wire the big button to perfectly sync to the carousel view!
+    onOffButton.onClick = [this] {
+        int mode = audioProcessor.activeEffectMode.load();
+        if (mode == 0) audioProcessor.isWhammyActive.store(!audioProcessor.isWhammyActive.load());
+        else if (mode == 1) audioProcessor.isFrozen.store(!audioProcessor.isFrozen.load());
+        else if (mode == 2) audioProcessor.isFeedbackActive.store(!audioProcessor.isFeedbackActive.load());
+        else if (mode == 3) audioProcessor.isHarmonizerMode.store(!audioProcessor.isHarmonizerMode.load());
+        else if (mode == 4) audioProcessor.isCapoMode.store(!audioProcessor.isCapoMode.load());
+        else if (mode == 5) audioProcessor.isSynthMode.store(!audioProcessor.isSynthMode.load());
+        else if (mode == 6) audioProcessor.isPadMode.store(!audioProcessor.isPadMode.load());
+        else if (mode == 7) audioProcessor.isChorusMode.store(!audioProcessor.isChorusMode.load());
+        else if (mode == 8) audioProcessor.isSwellActive.store(!audioProcessor.isSwellActive.load());
+        else if (mode == 9) audioProcessor.isVibratoMode.store(!audioProcessor.isVibratoMode.load());
+        audioProcessor.triggerLutUpdate();
+    };
     addAndMakeVisible(onOffButton);
     
     carouselButton.setButtonText("Next");
@@ -183,11 +228,12 @@ MultiFxEditor::MultiFxEditor (MultiFxProcessor& p) : AudioProcessorEditor (&p), 
     latencyButton.onClick = [this]() {
             int mode = (audioProcessor.latencyMode.load() + 1) % 4;
             audioProcessor.latencyMode.store(mode);
-            if (mode == 0) audioProcessor.targetWindowSize.store(512);  // Ultra Low (Fastest!)
-            else if (mode == 1) audioProcessor.targetWindowSize.store(1024); // Low
-            else if (mode == 2) audioProcessor.targetWindowSize.store(2048); // Mid
-            else audioProcessor.targetWindowSize.store(4096); // High (Safest for Bass)
+            if (mode == 0) audioProcessor.targetWindowSize.store(512);
+            else if (mode == 1) audioProcessor.targetWindowSize.store(1024);
+            else if (mode == 2) audioProcessor.targetWindowSize.store(2048);
+            else audioProcessor.targetWindowSize.store(4096);
         };
+    
     addAndMakeVisible(latencyButton);
     
     freezeRouteButton.onClick = [this] { audioProcessor.freezePadBends.store(!audioProcessor.freezePadBends.load()); };
@@ -224,10 +270,13 @@ MultiFxEditor::MultiFxEditor (MultiFxProcessor& p) : AudioProcessorEditor (&p), 
             idx = 7;
         } else if (mode == 7) {
             idx = 8;
+        } else if (mode == 9) {
+            idx = 9;
         }
         
-        float val = audioProcessor.effectMemory[idx].load();
-        audioProcessor.effectMemory[idx].store(std::clamp(val + amt, -24.0f, 24.0f));
+        float newVal = audioProcessor.effectMemory[idx].load() + amt;
+        newVal = std::round(newVal * 100.0f) / 100.0f;
+        audioProcessor.effectMemory[idx].store(std::clamp(newVal, -24.0f, 24.0f));
         audioProcessor.triggerLutUpdate();
     };
 
@@ -273,13 +322,13 @@ void MultiFxEditor::paint (juce::Graphics& g)
     int centerX = getWidth() / 2;
     int mode = audioProcessor.activeEffectMode.load();
     
-    juce::String names[] = {"WHAMMY", "FREEZE", "FEEDBACK", "HARMONY", "CAPO", "SYNTH", "PAD", "CHORUS", "SWELL"};
+    juce::String names[] = {"WHAMMY", "FREEZE", "FEEDBACK", "HARMONY", "CAPO", "SYNTH", "PAD", "CHORUS", "SWELL", "VIBRATO"};
     
     g.setColour(juce::Colours::white);
     g.setFont(40.0f);
     g.drawText(names[mode], 0, 60, getWidth(), 50, juce::Justification::centred);
 
-    if (mode != 2 && mode != 3 && mode != 7) {
+    if (mode != 2 && mode != 3 && mode != 7 && mode != 9) {
         g.setFont(12.0f);
         g.drawText("Wet Mix", wetMixSlider.getX() - 10, wetMixSlider.getBottom() - 5, 70, 15, juce::Justification::centred);
     }
@@ -361,6 +410,17 @@ void MultiFxEditor::paint (juce::Graphics& g)
         g.drawText("Release", centerX + 15, 355, 50, 20, juce::Justification::centred);
         g.drawText("Decay", centerX + 95, 355, 50, 20, juce::Justification::centred);
     }
+    else if (mode == 9) {
+        g.setFont(60.0f);
+        float val = audioProcessor.effectMemory[9].load();
+        juce::String valStr = juce::String(val, 1) + " Hz";
+        g.drawText(valStr, 0, 110, getWidth(), 80, juce::Justification::centred);
+        
+        g.setFont(14.0f);
+        g.drawText("Speed", centerX - 135, 315, 100, 20, juce::Justification::centred);
+        g.drawText("Depth", centerX - 50,  315, 100, 20, juce::Justification::centred);
+        g.drawText("Mix",   centerX + 35,  315, 100, 20, juce::Justification::centred);
+    }
 
     if (mode == 3 && audioProcessor.harmonizerStereo.load()) {
         g.setFont(16.0f);
@@ -381,7 +441,7 @@ void MultiFxEditor::resized()
     onOffButton.setBounds(centerX - 50, bottomY, 100, 30);
     carouselButton.setBounds(centerX + 60, bottomY, 100, 30);
     
-    int toggleW = getWidth() / 9;
+    int toggleW = getWidth() / 10;
     int toggleY = getHeight() - 25;
     whammyToggle.setBounds(0 * toggleW, toggleY, toggleW, 25);
     freezeToggle.setBounds(1 * toggleW, toggleY, toggleW, 25);
@@ -392,6 +452,7 @@ void MultiFxEditor::resized()
     padToggle.setBounds(6 * toggleW, toggleY, toggleW, 25);
     chorusToggle.setBounds(7 * toggleW, toggleY, toggleW, 25);
     swellToggle.setBounds(8 * toggleW, toggleY, toggleW, 25);
+    vibratoToggle.setBounds(9 * toggleW, toggleY, toggleW, 25);
     
     inputSlider.setBounds(12, 350, 50, 50);
     outputSlider.setBounds(getWidth() - 62, 350, 50, 50);
@@ -401,6 +462,10 @@ void MultiFxEditor::resized()
     wetMixSlider.setBounds(latencyButton.getRight() + 15, 10, 50, 50);
     swellCurveSlider.setBounds(latencyButton.getRight() + 15, 10, 50, 50);
     whammyGlideSlider.setBounds(centerX - 25, 260, 50, 50);
+    
+    vibratoSpeedSlider.setBounds(centerX - 110, 260, 50, 50);
+    vibratoDepthSlider.setBounds(centerX - 25, 260, 50, 50);
+    vibratoMixSlider.setBounds(centerX + 60, 260, 50, 50);
     
     freezeRouteButton.setBounds(centerX - 100, 115, 200, 30);
     freezeFadeInSlider.setBounds(centerX - 110, 280, 50, 50);
@@ -455,10 +520,14 @@ void MultiFxEditor::resized()
     bool isPad = (mode == 6);
     bool isChorus = (mode == 7);
     bool isSwell = (mode == 8);
+    bool isVibrato = (mode == 9);
 
-    wetMixSlider.setVisible(!isFb && !isHarmony && !isChorus);
+    wetMixSlider.setVisible(!isFb && !isHarmony && !isChorus && !isVibrato);
     swellCurveSlider.setVisible(isFb);
     whammyGlideSlider.setVisible(isWhammy);
+    vibratoSpeedSlider.setVisible(isVibrato);
+    vibratoDepthSlider.setVisible(isVibrato);
+    vibratoMixSlider.setVisible(isVibrato);
 
     freezeRouteButton.setVisible(isFreeze);
     freezeFadeInSlider.setVisible(isFreeze);
@@ -507,10 +576,10 @@ void MultiFxEditor::resized()
 
     upButton1.setVisible(!isFb);
     downButton1.setVisible(!isFb);
-    upButton2.setVisible(isWhammy || isCapo || isFreeze || isSwell);
-    downButton2.setVisible(isWhammy || isCapo || isFreeze || isSwell);
+    upButton2.setVisible(isWhammy || isCapo || isFreeze || isSwell || isVibrato);
+    downButton2.setVisible(isWhammy || isCapo || isFreeze || isSwell || isVibrato);
 
-    if (isWhammy || isCapo || isFreeze || isSwell) {
+    if (isWhammy || isCapo || isFreeze || isSwell || isVibrato) {
         downButton1.setBounds(centerX - 120, 155, 40, 30);
         upButton1.setBounds(centerX + 80, 155, 40, 30);
         downButton2.setBounds(centerX - 120, 205, 40, 30);
@@ -531,7 +600,20 @@ void MultiFxEditor::timerCallback()
         resized();
     }
     
-    if (audioProcessor.isEffectOn.load()) {
+    // Perfectly sync the big UI toggle to the currently viewed effect
+    bool currentActive = false;
+    if (mode == 0) currentActive = audioProcessor.isWhammyActive.load();
+    else if (mode == 1) currentActive = audioProcessor.isFrozen.load();
+    else if (mode == 2) currentActive = audioProcessor.isFeedbackActive.load();
+    else if (mode == 3) currentActive = audioProcessor.isHarmonizerMode.load();
+    else if (mode == 4) currentActive = audioProcessor.isCapoMode.load();
+    else if (mode == 5) currentActive = audioProcessor.isSynthMode.load();
+    else if (mode == 6) currentActive = audioProcessor.isPadMode.load();
+    else if (mode == 7) currentActive = audioProcessor.isChorusMode.load();
+    else if (mode == 8) currentActive = audioProcessor.isSwellActive.load();
+    else if (mode == 9) currentActive = audioProcessor.isVibratoMode.load();
+    
+    if (currentActive) {
         onOffButton.setButtonText("FX: ON");
         onOffButton.setColour(juce::TextButton::buttonColourId, juce::Colours::darkgreen);
     } else {
@@ -540,25 +622,39 @@ void MultiFxEditor::timerCallback()
     }
     
     auto syncToggle = [](juce::TextButton& btn, bool active, const char* label) {
+        btn.setEnabled(true);
         if (active) {
             btn.setButtonText(juce::String(label) + ": ON");
             btn.setColour(juce::TextButton::buttonColourId, juce::Colours::darkgreen);
+            btn.setColour(juce::TextButton::textColourOffId, juce::Colours::white);
         } else {
             btn.setButtonText(juce::String(label) + ": OFF");
             btn.setColour(juce::TextButton::buttonColourId, juce::Colours::black);
+            btn.setColour(juce::TextButton::textColourOffId, juce::Colours::white);
         }
     };
 
-    bool eOn = audioProcessor.isEffectOn.load();
-    syncToggle(whammyToggle, audioProcessor.isWhammyActive.load() || (mode == 0 && eOn), "WHAM");
-    syncToggle(freezeToggle, audioProcessor.isFrozen.load() || (mode == 1 && eOn), "FRZ");
-    syncToggle(feedbackToggle, audioProcessor.isFeedbackActive.load() || (mode == 2 && eOn), "FBK");
-    syncToggle(harmonyToggle, audioProcessor.isHarmonizerMode.load() || (mode == 3 && eOn), "HRM");
-    syncToggle(capoToggle, audioProcessor.isCapoMode.load() || (mode == 4 && eOn), "CAPO");
-    syncToggle(synthToggle, audioProcessor.isSynthMode.load() || (mode == 5 && eOn), "SYN");
-    syncToggle(padToggle, audioProcessor.isPadMode.load() || (mode == 6 && eOn), "PAD");
-    syncToggle(chorusToggle, audioProcessor.isChorusMode.load() || (mode == 7 && eOn), "CHO");
-    syncToggle(swellToggle, audioProcessor.isSwellActive.load() || (mode == 8 && eOn), "SWL");
+    bool whammy = audioProcessor.isWhammyActive.load();
+    bool frz = audioProcessor.isFrozen.load();
+    bool fbk = audioProcessor.isFeedbackActive.load();
+    bool hrm = audioProcessor.isHarmonizerMode.load();
+    bool cap = audioProcessor.isCapoMode.load();
+    bool syn = audioProcessor.isSynthMode.load();
+    bool pad = audioProcessor.isPadMode.load();
+    bool cho = audioProcessor.isChorusMode.load();
+    bool swl = audioProcessor.isSwellActive.load();
+    bool vib = audioProcessor.isVibratoMode.load();
+
+    syncToggle(whammyToggle, whammy, "WHAM");
+    syncToggle(freezeToggle, frz, "FRZ");
+    syncToggle(feedbackToggle, fbk, "FBK");
+    syncToggle(harmonyToggle, hrm, "HRM");
+    syncToggle(capoToggle, cap, "CAPO");
+    syncToggle(synthToggle, syn, "SYN");
+    syncToggle(padToggle, pad, "PAD");
+    syncToggle(chorusToggle, cho, "CHO");
+    syncToggle(swellToggle, swl, "SWL");
+    syncToggle(vibratoToggle, vib, "VIB");
     
     int lMode = audioProcessor.latencyMode.load();
     if (lMode == 0) latencyButton.setButtonText("Ultra Low Latency");
@@ -581,6 +677,9 @@ void MultiFxEditor::timerCallback()
     syncSlider(inputSlider, audioProcessor.inputGain.load());
     syncSlider(outputSlider, audioProcessor.outputGain.load());
     syncSlider(whammyGlideSlider, audioProcessor.whammyGlide.load());
+    syncSlider(vibratoSpeedSlider, audioProcessor.effectMemory[9].load());
+    syncSlider(vibratoDepthSlider, audioProcessor.vibratoDepth.load());
+    syncSlider(vibratoMixSlider, audioProcessor.vibratoWetBlend.load());
     syncSlider(swellSensSlider, audioProcessor.swellSensitivity.load());
     syncSlider(swellAttackSlider, audioProcessor.swellAttack.load());
     syncSlider(swellReleaseSlider, audioProcessor.swellRelease.load());
@@ -618,7 +717,7 @@ void MultiFxEditor::timerCallback()
     syncSlider(wetVolSlider, audioProcessor.harmonyWetVol.load());
 
     float currentWetMixVal = 0.9f;
-    if (mode == 0 || mode == 8) currentWetMixVal = audioProcessor.whammyWetBlend.load();
+    if (mode == 0 || mode == 8 || mode == 9) currentWetMixVal = audioProcessor.whammyWetBlend.load();
     else if (mode == 1) currentWetMixVal = audioProcessor.freezeWetBlend.load();
     else if (mode == 4) currentWetMixVal = audioProcessor.capoWetBlend.load();
     else if (mode == 5) currentWetMixVal = audioProcessor.synthWetBlend.load();

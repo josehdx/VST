@@ -34,14 +34,14 @@ public:
     void setStateInformation (const void* data, int sizeInBytes) override;
 
     std::atomic<int> activeEffectMode { 0 };
-    std::atomic<float> effectMemory[9];
+    std::atomic<float> effectMemory[10];
     
     std::atomic<float> inputGain { 1.0f };
     std::atomic<float> outputGain { 1.0f };
     std::atomic<int> lastPitchWheelValue { 8192 };
     
-    // Global Effect States
-    std::atomic<bool> isEffectOn { true };
+    // Global Effect States (Fully Independent)
+    std::atomic<bool> isEffectOn { true }; // Legacy state preserved for preset compatibility
     std::atomic<bool> isWhammyActive { true };
     std::atomic<bool> isFrozen { false };
     std::atomic<bool> isSwellActive { false };
@@ -53,6 +53,7 @@ public:
     std::atomic<bool> isPadMode { false };
     std::atomic<bool> isFeedbackActive { false };
     std::atomic<bool> isChorusMode { false };
+    std::atomic<bool> isVibratoMode { false };
     
     std::atomic<float> whammyWetBlend { 1.0f };
     std::atomic<float> whammyGlide { 0.002f };
@@ -61,6 +62,9 @@ public:
     std::atomic<float> capoWetBlend   { 1.0f };
     std::atomic<float> synthWetBlend  { 1.0f };
     std::atomic<float> padWetBlend    { 0.6f };
+    
+    std::atomic<float> vibratoDepth   { 15.0f };
+    std::atomic<float> vibratoWetBlend{ 1.0f };
 
     std::atomic<float> synthDrive { 45.0f };
     std::atomic<float> synthAttack { 0.1f };
@@ -181,7 +185,7 @@ private:
     float padEnvelope = 0.0f, padFilterL = 0.0f, padFilterR = 0.0f;
     float synthFilter = 0.0f, synthEnvelope = 0.0f;
     
-    float feedbackFilter = 0.0f, feedbackLfoPhase = 0.0f, chorusLfoPhase = 0.0f;
+    float feedbackFilter = 0.0f, feedbackLfoPhase = 0.0f, chorusLfoPhase = 0.0f, vibratoLfoPhase = 0.0f;
     
     float inputEnvelope = 0.0f, fbHpfState = 0.0f;
     float swellGain = 0.0f;

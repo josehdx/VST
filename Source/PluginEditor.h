@@ -35,7 +35,7 @@ private:
 
     juce::TextButton prevButton, onOffButton, carouselButton, latencyButton, freezeRouteButton, stereoRouteButton, harmonicButton;
     
-    juce::TextButton whammyToggle, freezeToggle, feedbackToggle, harmonyToggle, capoToggle, synthToggle, padToggle, chorusToggle, swellToggle;
+    juce::TextButton whammyToggle, freezeToggle, feedbackToggle, harmonyToggle, capoToggle, synthToggle, padToggle, chorusToggle, swellToggle, vibratoToggle;
     
     juce::Slider inputSlider, outputSlider, expressionSlider;
     juce::Slider freezeFadeInSlider, freezeLengthSlider, freezeFadeOutSlider;
@@ -46,6 +46,9 @@ private:
     juce::Slider wetMixSlider;
 
     juce::Slider whammyGlideSlider;
+    juce::Slider vibratoSpeedSlider;
+    juce::Slider vibratoDepthSlider;
+    juce::Slider vibratoMixSlider;
 
     juce::Slider synthDriveSlider, synthAttackSlider, synthReleaseSlider, synthCutoffSlider, synthEnvDepthSlider, synthBoostSlider;
     juce::Slider padAttackSlider, padReleaseSlider, padFilterSlider, padBoostSlider;
