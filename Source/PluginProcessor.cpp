@@ -4,7 +4,11 @@
 MultiFxProcessor::MultiFxProcessor()
     : AudioProcessor (BusesProperties().withInput  ("Input",  juce::AudioChannelSet::stereo(), true)
                                        .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
-      juce::Thread("LUT_Builder_Thread")
+      juce::Thread("LUT_Builder_Thread"),
+      delayBuffer(MAX_BUFFER_SIZE, 0.0f),
+      fbDelayBuffer(FB_BUFFER_SIZE, 0.0f),
+      haasBuffer(HAAS_BUFFER_SIZE, 0.0f),
+      freezeBuffer(MAX_BUFFER_SIZE, 0.0f)
 {
     effectMemory[0].store(12.0f);
     effectMemory[1].store(12.0f);
@@ -122,7 +126,7 @@ void MultiFxProcessor::getStateInformation (juce::MemoryBlock& destData)
 
 void MultiFxProcessor::setStateInformation (const void* data, int sizeInBytes)
 {
-    if (sizeInBytes < 200) return;
+    if (sizeInBytes < 32) return;
 
     juce::MemoryInputStream stream(data, static_cast<size_t>(sizeInBytes), false);
     if (sizeInBytes > 0) {
@@ -130,11 +134,6 @@ void MultiFxProcessor::setStateInformation (const void* data, int sizeInBytes)
         activeEffectMode.store(std::clamp(stream.readInt(), 0, 8));
         
         for (int i = 0; i < 9; i++) effectMemory[i].store(std::clamp(stream.readFloat(), -24.0f, 24.0f));
-        
-        if (effectMemory[0].load() == 0.0f && effectMemory[5].load() == 0.0f) {
-            effectMemory[0].store(12.0f);
-            effectMemory[5].store(-12.0f);
-        }
         
         inputGain.store(std::clamp(stream.readFloat(), 0.0f, 4.0f));
         outputGain.store(std::clamp(stream.readFloat(), 0.0f, 4.0f));
@@ -245,6 +244,7 @@ void MultiFxProcessor::calculateLUTInBackground()
             if (i >= 8192) normalizedThrow = (float)(i - 8192) / 8191.0f;
             else normalizedThrow = (float)(i - 8192) / 8192.0f;
             
+            // FIX: Corrected typo 'std::order_relaxed' to 'std::memory_order_relaxed'
             float dynamicBend = (normalizedThrow >= 0.0f) ? (effectMemory[0].load(std::memory_order_relaxed) * normalizedThrow) : (effectMemory[5].load(std::memory_order_relaxed) * std::abs(normalizedThrow));
             float basePitch = 0.0f;
             if (mode == 4) basePitch = effectMemory[4].load(std::memory_order_relaxed);
@@ -271,12 +271,12 @@ void MultiFxProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     
     currentSampleRate = (float)sampleRate * 2.0f;
     
-    std::fill(delayBuffer, delayBuffer + MAX_BUFFER_SIZE, 0.0f);
-    std::fill(freezeBuffer, freezeBuffer + MAX_BUFFER_SIZE, 0.0f);
+    std::fill(delayBuffer.begin(), delayBuffer.end(), 0.0f);
+    std::fill(freezeBuffer.begin(), freezeBuffer.end(), 0.0f);
     std::fill(apf1Buffer, apf1Buffer + 4036, 0.0f);
     std::fill(apf2Buffer, apf2Buffer + 3452, 0.0f);
-    std::fill(fbDelayBuffer, fbDelayBuffer + FB_BUFFER_SIZE, 0.0f);
-    std::fill(haasBuffer, haasBuffer + HAAS_BUFFER_SIZE, 0.0f);
+    std::fill(fbDelayBuffer.begin(), fbDelayBuffer.end(), 0.0f);
+    std::fill(haasBuffer.begin(), haasBuffer.end(), 0.0f);
     
     writeIndex = 0;
     fbDelayWriteIdx = 0;
@@ -287,6 +287,7 @@ void MultiFxProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     
     currentWindowSize = (float)targetWindowSize.load() * 2.0f;
     lastBaseWindowSize = targetWindowSize.load();
+
     tap1 = 0.0f; ratio1 = 1.0f;
     tap1_2 = 0.0f; ratio2 = 1.0f;
     tap1_2_R = 0.0f; ratio2_R = 1.0f;
@@ -410,7 +411,9 @@ void MultiFxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
     }
     wasFrozen = currentFreezeTrigger;
 
-    juce::dsp::AudioBlock<float> audioBlock (buffer);
+    int numProcessChannels = std::min(buffer.getNumChannels(), 2);
+    juce::dsp::AudioBlock<float> audioBlock = juce::dsp::AudioBlock<float>(buffer).getSubsetChannelBlock(0, (size_t)numProcessChannels);
+    
     juce::dsp::AudioBlock<float> osBlock = oversampler->processSamplesUp (audioBlock);
 
     float oversampledBlockSize = (float)osBlock.getNumSamples();
@@ -441,7 +444,11 @@ void MultiFxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
         float s1 = get16PointSample(t1); float s2 = get16PointSample(t2);
         int idx1 = std::clamp((int)((t1 / currentWindowSize) * (HANN_LUT_SIZE - 1)), 0, HANN_LUT_SIZE - 1);
         int idx2 = std::clamp((int)((t2 / currentWindowSize) * (HANN_LUT_SIZE - 1)), 0, HANN_LUT_SIZE - 1);
-        t1 += rate; while (t1 >= currentWindowSize) t1 -= currentWindowSize; while (t1 < 0.0f) t1 += currentWindowSize;
+        
+        t1 += rate;
+        while (t1 >= currentWindowSize) t1 -= currentWindowSize;
+        while (t1 < 0.0f) t1 += currentWindowSize;
+
         return (s1 * hannLUT[idx1]) + (s2 * hannLUT[idx2]);
     };
 

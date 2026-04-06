@@ -3,10 +3,6 @@
 
 MultiFxEditor::MultiFxEditor (MultiFxProcessor& p) : AudioProcessorEditor (&p), audioProcessor (p)
 {
-    setSize(800, 450);
-    setResizable(true, true);
-    getConstrainer()->setFixedAspectRatio(16.0 / 9.0);
-    
     auto setupRotary = [this](juce::Slider& s, float v, float min, float max, float step) {
         s.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
         s.setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
@@ -193,7 +189,6 @@ MultiFxEditor::MultiFxEditor (MultiFxProcessor& p) : AudioProcessorEditor (&p), 
     auto modifyValue = [this](bool isSecondary, float amount) {
         int mode = audioProcessor.activeEffectMode.load();
         
-        // 1. Safe Escape Clause for Feedback Harmonic
         if (mode == 2) {
             int currentFb = audioProcessor.feedbackHarmonicIndex.load();
             audioProcessor.feedbackHarmonicIndex.store((currentFb + (amount > 0.0f ? 1 : 4)) % 5);
@@ -204,7 +199,6 @@ MultiFxEditor::MultiFxEditor (MultiFxProcessor& p) : AudioProcessorEditor (&p), 
         int idx = mode;
         float amt = amount;
 
-        // 2. Safe Routing for Swell Mode Memory
         if (mode == 0 || mode == 1 || mode == 8) {
             idx = isSecondary ? 5 : 0;
         } else if (mode == 4) {
@@ -232,6 +226,10 @@ MultiFxEditor::MultiFxEditor (MultiFxProcessor& p) : AudioProcessorEditor (&p), 
     addAndMakeVisible(downButton1);
     addAndMakeVisible(upButton2);
     addAndMakeVisible(downButton2);
+
+    setSize(800, 450);
+    setResizable(true, true);
+    getConstrainer()->setFixedAspectRatio(16.0 / 9.0);
 
     startTimerHz(60);
 }
@@ -315,12 +313,17 @@ void MultiFxEditor::paint (juce::Graphics& g)
         }
     }
     else if (mode == 8) {
-        g.setFont(60.0f);
-        g.drawText("SWELL", 0, 110, getWidth(), 80, juce::Justification::centred);
+        g.setFont(28.0f);
+        juce::String toeStr = ((float)audioProcessor.effectMemory[0].load() > 0 ? "+" : "") + juce::String((float)audioProcessor.effectMemory[0].load(), 1);
+        juce::String heelStr = ((float)audioProcessor.effectMemory[5].load() > 0 ? "+" : "") + juce::String((float)audioProcessor.effectMemory[5].load(), 1);
+        g.drawText("Toe: " + toeStr, 0, 150, getWidth(), 40, juce::Justification::centred);
+        g.drawText("Heel: " + heelStr, 0, 200, getWidth(), 40, juce::Justification::centred);
+
         g.setFont(14.0f);
-        g.drawText("Sens", centerX - 135, 265, 100, 20, juce::Justification::centred);
-        g.drawText("Attack", centerX - 50, 265, 100, 20, juce::Justification::centred);
-        g.drawText("Release", centerX + 35, 265, 100, 20, juce::Justification::centred);
+        // FIX: Shifted labels down to 315 to match slider positions
+        g.drawText("Sens", centerX - 135, 315, 100, 20, juce::Justification::centred);
+        g.drawText("Attack", centerX - 50, 315, 100, 20, juce::Justification::centred);
+        g.drawText("Release", centerX + 35, 315, 100, 20, juce::Justification::centred);
     }
     else if (mode == 0 || mode == 1) {
         g.setFont(28.0f);
@@ -405,9 +408,10 @@ void MultiFxEditor::resized()
     chorusMixSlider.setBounds(centerX + 15, 210, 50, 50);
     chorusPhaseSlider.setBounds(centerX + 95, 210, 50, 50);
     
-    swellSensSlider.setBounds(centerX - 110, 210, 50, 50);
-    swellAttackSlider.setBounds(centerX - 25, 210, 50, 50);
-    swellReleaseSlider.setBounds(centerX + 60, 210, 50, 50);
+    // FIX: Shifted sliders down to 260 to avoid clashing with Toe/Heel buttons
+    swellSensSlider.setBounds(centerX - 110, 260, 50, 50);
+    swellAttackSlider.setBounds(centerX - 25, 260, 50, 50);
+    swellReleaseSlider.setBounds(centerX + 60, 260, 50, 50);
 
     stereoRouteButton.setBounds(centerX - 100, getHeight() - 185, 200, 40);
     wetVolSlider.setBounds(centerX - 80, getHeight() - 135, 50, 50);
@@ -486,18 +490,18 @@ void MultiFxEditor::resized()
     releaseSlider.setVisible(isFb);
     decaySlider.setVisible(isFb);
 
-    upButton1.setVisible(!isFb && !isSwell);
-    downButton1.setVisible(!isFb && !isSwell);
-    upButton2.setVisible(isWhammy || isCapo || isFreeze);
-    downButton2.setVisible(isWhammy || isCapo || isFreeze);
+    upButton1.setVisible(!isFb);
+    downButton1.setVisible(!isFb);
+    upButton2.setVisible(isWhammy || isCapo || isFreeze || isSwell);
+    downButton2.setVisible(isWhammy || isCapo || isFreeze || isSwell);
 
-    if (isWhammy || isCapo || isFreeze) {
+    if (isWhammy || isCapo || isFreeze || isSwell) {
         downButton1.setBounds(centerX - 120, 155, 40, 30);
         upButton1.setBounds(centerX + 80, 155, 40, 30);
         downButton2.setBounds(centerX - 120, 205, 40, 30);
         upButton2.setBounds(centerX + 80, 205, 40, 30);
     }
-    else if (!isFb && !isSwell) {
+    else if (!isFb) {
         downButton1.setBounds(centerX - 130, 135, 40, 30);
         upButton1.setBounds(centerX + 90, 135, 40, 30);
     }

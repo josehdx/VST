@@ -5,6 +5,7 @@
 #include <atomic>
 #include <algorithm>
 #include <memory>
+#include <vector>
 
 class MultiFxProcessor  : public juce::AudioProcessor, public juce::Thread
 {
@@ -124,17 +125,17 @@ private:
 
     static constexpr int MAX_BUFFER_SIZE = 262144;
     static constexpr int BUFFER_MASK = 262143;
-    float delayBuffer[MAX_BUFFER_SIZE] = { 0.0f };
+    std::vector<float> delayBuffer;
     int writeIndex = 0;
     
     static constexpr int FB_BUFFER_SIZE = 131072;
     static constexpr int FB_BUFFER_MASK = 131071;
-    float fbDelayBuffer[FB_BUFFER_SIZE] = { 0.0f };
+    std::vector<float> fbDelayBuffer;
     int fbDelayWriteIdx = 0;
 
     static constexpr int HAAS_BUFFER_SIZE = 16384;
     static constexpr int HAAS_BUFFER_MASK = 16383;
-    float haasBuffer[HAAS_BUFFER_SIZE] = { 0.0f };
+    std::vector<float> haasBuffer;
     int haasWriteIdx = 0;
 
     static constexpr int HANN_LUT_SIZE = 8192;
@@ -159,7 +160,7 @@ private:
     float dc_state_out = 0.0f;
     
     bool wasFrozen = false;
-    float freezeBuffer[MAX_BUFFER_SIZE] = { 0.0f };
+    std::vector<float> freezeBuffer;
     int freezeLength = 88200;
     int freezeWriteIdx = 0;
     int freezePlayCounter = 0;
