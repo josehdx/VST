@@ -11,48 +11,39 @@ MultiFxEditor::MultiFxEditor (MultiFxProcessor& p) : AudioProcessorEditor (&p), 
         addAndMakeVisible(s);
     };
 
-    // --- MAIN I/O & MIX ---
     setupRotary(inputSlider, audioProcessor.inputGain.load(), 0.0, 4.0, 0.01);
     inputSlider.onValueChange = [this] { audioProcessor.inputGain.store((float)inputSlider.getValue()); };
 
     setupRotary(outputSlider, audioProcessor.outputGain.load(), 0.0, 4.0, 0.01);
     outputSlider.onValueChange = [this] { audioProcessor.outputGain.store((float)outputSlider.getValue()); };
     
-    setupRotary(wetMixSlider, audioProcessor.whammyWetBlend.load(), 0.0, 1.0, 0.01);
-    wetMixSlider.onValueChange = [this] {
-        int mode = audioProcessor.activeEffectMode.load();
-        float val = (float)wetMixSlider.getValue();
-        if (mode == 0 || mode == 8) audioProcessor.whammyWetBlend.store(val);
-        else if (mode == 1) audioProcessor.freezeWetBlend.store(val);
-        else if (mode == 4) audioProcessor.capoWetBlend.store(val);
-        else if (mode == 5) audioProcessor.synthWetBlend.store(val);
-        else if (mode == 6) audioProcessor.padWetBlend.store(val);
-    };
+    // MASTER SATURATION & DRY ANCHOR
+    setupRotary(masterDryAnchorSlider, audioProcessor.masterDryAnchor.load(), 0.0, 1.0, 0.01);
+    masterDryAnchorSlider.onValueChange = [this] { audioProcessor.masterDryAnchor.store((float)masterDryAnchorSlider.getValue()); };
 
-    // --- WHAMMY & VIBRATO ---
+    setupRotary(masterClipCeilSlider, audioProcessor.clipperCeiling.load(), 0.1, 2.0, 0.01);
+    masterClipCeilSlider.onValueChange = [this] { audioProcessor.clipperCeiling.store((float)masterClipCeilSlider.getValue()); };
+
+    setupRotary(masterClipDriveSlider, audioProcessor.clipperDrive.load(), 0.0, 1.0, 0.01);
+    masterClipDriveSlider.onValueChange = [this] { audioProcessor.clipperDrive.store((float)masterClipDriveSlider.getValue()); };
+
     setupRotary(whammyGlideSlider, audioProcessor.whammyGlide.load(), 0.0001, 0.05, 0.0001);
     whammyGlideSlider.onValueChange = [this] { audioProcessor.whammyGlide.store((float)whammyGlideSlider.getValue()); };
     
     setupRotary(vibratoSpeedSlider, audioProcessor.effectMemory[9].load(), 0.1, 20.0, 0.1);
     vibratoSpeedSlider.onValueChange = [this] { audioProcessor.effectMemory[9].store((float)vibratoSpeedSlider.getValue()); audioProcessor.triggerLutUpdate(); };
-
     setupRotary(vibratoDepthSlider, audioProcessor.vibratoDepth.load(), 0.0, 100.0, 1.0);
     vibratoDepthSlider.onValueChange = [this] { audioProcessor.vibratoDepth.store((float)vibratoDepthSlider.getValue()); };
-
     setupRotary(vibratoMixSlider, audioProcessor.vibratoWetBlend.load(), 0.0, 1.0, 0.01);
     vibratoMixSlider.onValueChange = [this] { audioProcessor.vibratoWetBlend.store((float)vibratoMixSlider.getValue()); };
 
-    // --- SWELL (VIOLIN) ---
     setupRotary(swellSensSlider, audioProcessor.swellSensitivity.load(), 0.001f, 0.1f, 0.001f);
     swellSensSlider.onValueChange = [this] { audioProcessor.swellSensitivity.store((float)swellSensSlider.getValue()); };
-    
     setupRotary(swellAttackSlider, audioProcessor.swellAttack.load(), 0.00001f, 0.001f, 0.00001f);
     swellAttackSlider.onValueChange = [this] { audioProcessor.swellAttack.store((float)swellAttackSlider.getValue()); };
-    
     setupRotary(swellReleaseSlider, audioProcessor.swellRelease.load(), 0.0001f, 0.01f, 0.0001f);
     swellReleaseSlider.onValueChange = [this] { audioProcessor.swellRelease.store((float)swellReleaseSlider.getValue()); };
 
-    // --- SYNTH ---
     setupRotary(synthDriveSlider, audioProcessor.synthDrive.load(), 1.0, 50.0, 0.1);
     synthDriveSlider.onValueChange = [this] { audioProcessor.synthDrive.store((float)synthDriveSlider.getValue()); };
     setupRotary(synthAttackSlider, audioProcessor.synthAttack.load(), 0.0001, 0.1, 0.0001);
@@ -66,7 +57,6 @@ MultiFxEditor::MultiFxEditor (MultiFxProcessor& p) : AudioProcessorEditor (&p), 
     setupRotary(synthBoostSlider, audioProcessor.synthVolumeBoost.load(), 0.1, 5.0, 0.1);
     synthBoostSlider.onValueChange = [this] { audioProcessor.synthVolumeBoost.store((float)synthBoostSlider.getValue()); };
 
-    // --- PAD ---
     setupRotary(padAttackSlider, audioProcessor.padAttack.load(), 0.00001, 0.01, 0.00001);
     padAttackSlider.onValueChange = [this] { audioProcessor.padAttack.store((float)padAttackSlider.getValue()); };
     setupRotary(padReleaseSlider, audioProcessor.padRelease.load(), 0.000001, 0.001, 0.000001);
@@ -76,7 +66,6 @@ MultiFxEditor::MultiFxEditor (MultiFxProcessor& p) : AudioProcessorEditor (&p), 
     setupRotary(padBoostSlider, audioProcessor.padVolumeBoost.load(), 0.1, 5.0, 0.1);
     padBoostSlider.onValueChange = [this] { audioProcessor.padVolumeBoost.store((float)padBoostSlider.getValue()); };
 
-    // --- CHORUS ---
     setupRotary(chorusSpeedSlider, audioProcessor.chorusLfoSpeed.load(), 0.1, 10.0, 0.1);
     chorusSpeedSlider.onValueChange = [this] { audioProcessor.chorusLfoSpeed.store((float)chorusSpeedSlider.getValue()); };
     setupRotary(chorusDepthSlider, audioProcessor.chorusLfoDepth.load(), 0.0, 50.0, 0.1);
@@ -86,17 +75,13 @@ MultiFxEditor::MultiFxEditor (MultiFxProcessor& p) : AudioProcessorEditor (&p), 
     setupRotary(chorusPhaseSlider, audioProcessor.chorusVoiceSeparation.load(), 0.0, 360.0, 1.0);
     chorusPhaseSlider.onValueChange = [this] { audioProcessor.chorusVoiceSeparation.store((float)chorusPhaseSlider.getValue()); };
 
-    // --- FREEZE ---
     setupRotary(freezeFadeInSlider, audioProcessor.freezeFadeIn.load(), 0.00001, 0.005, 0.00001);
     freezeFadeInSlider.onValueChange = [this] { audioProcessor.freezeFadeIn.store((float)freezeFadeInSlider.getValue()); };
-    
     setupRotary(freezeLengthSlider, audioProcessor.targetFreezeLength.load(), 512, 65536, 1);
     freezeLengthSlider.onValueChange = [this] { audioProcessor.targetFreezeLength.store((int)freezeLengthSlider.getValue()); };
-    
     setupRotary(freezeFadeOutSlider, audioProcessor.freezeFadeOut.load(), 0.00001, 0.005, 0.00001);
     freezeFadeOutSlider.onValueChange = [this] { audioProcessor.freezeFadeOut.store((float)freezeFadeOutSlider.getValue()); };
 
-    // --- FEEDBACK ---
     setupRotary(swellCurveSlider, audioProcessor.feedbackSwellCurve.load(), 1.0, 5.0, 0.1);
     swellCurveSlider.onValueChange = [this] { audioProcessor.feedbackSwellCurve.store((float)swellCurveSlider.getValue()); };
     setupRotary(envSlider, audioProcessor.feedbackGateThreshold.load(), 0.0001, 0.05, 0.0001);
@@ -124,14 +109,11 @@ MultiFxEditor::MultiFxEditor (MultiFxProcessor& p) : AudioProcessorEditor (&p), 
     setupRotary(decaySlider, audioProcessor.feedbackBypassDecay.load(), 0.00001, 0.001, 0.00001);
     decaySlider.onValueChange = [this] { audioProcessor.feedbackBypassDecay.store((float)decaySlider.getValue()); };
 
-    // --- HARMONY ---
     setupRotary(dryVolSlider, audioProcessor.harmonyDryVol.load(), 0.0, 2.0, 0.01);
     dryVolSlider.onValueChange = [this] { audioProcessor.harmonyDryVol.store((float)dryVolSlider.getValue()); };
-    
     setupRotary(wetVolSlider, audioProcessor.harmonyWetVol.load(), 0.0, 2.0, 0.01);
     wetVolSlider.onValueChange = [this] { audioProcessor.harmonyWetVol.store((float)wetVolSlider.getValue()); };
 
-    // --- EXPRESSION VIRTUAL PEDAL ---
     expressionSlider.setSliderStyle(juce::Slider::LinearVertical);
     expressionSlider.setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
     expressionSlider.setRange(0.0, 16383.0, 1.0);
@@ -142,53 +124,29 @@ MultiFxEditor::MultiFxEditor (MultiFxProcessor& p) : AudioProcessorEditor (&p), 
     resetPitchButton.onClick = [this] { expressionSlider.setValue(8192.0); };
     addAndMakeVisible(resetPitchButton);
 
-    // --- TRUE RADIO GROUP TOGGLE BUTTONS ---
-    auto setupToggle = [this](juce::TextButton& btn, std::atomic<bool>& val, int group) {
+    // --- GLOBAL INDEPENDENT TOGGLE BUTTONS ---
+    auto setupToggle = [this](juce::TextButton& btn, std::atomic<bool>& val) {
         addAndMakeVisible(btn);
-        btn.onClick = [this, &val, group] {
-            bool turningOn = !val.load();
-            val.store(turningOn);
-            
-            // True Radio Group Limits (Unlocks the hardware barrier while keeping audio stable)
-            if (turningOn) {
-                if (group == 1) { // Group 1: Tap 1 Primary (Mutually Exclusive)
-                    if (&val != &audioProcessor.isWhammyActive) audioProcessor.isWhammyActive.store(false);
-                    if (&val != &audioProcessor.isCapoMode) audioProcessor.isCapoMode.store(false);
-                    if (&val != &audioProcessor.isSynthMode) audioProcessor.isSynthMode.store(false);
-                    if (&val != &audioProcessor.isPadMode) audioProcessor.isPadMode.store(false);
-                    if (&val != &audioProcessor.isVibratoMode) audioProcessor.isVibratoMode.store(false);
-                } else if (group == 2) { // Group 2: Tap 2 Mod (Mutually Exclusive)
-                    if (&val != &audioProcessor.isFeedbackActive) audioProcessor.isFeedbackActive.store(false);
-                    if (&val != &audioProcessor.isHarmonizerMode) audioProcessor.isHarmonizerMode.store(false);
-                    if (&val != &audioProcessor.isChorusMode) audioProcessor.isChorusMode.store(false);
-                }
-                // Group 0: Utility Effects (Freeze/Swell) can freely overlap
-            }
+        btn.onClick = [this, &val] {
+            val.store(!val.load());
             audioProcessor.triggerLutUpdate();
         };
     };
     
-    // Group 1: Tap 1 Effects
-    setupToggle(whammyToggle, audioProcessor.isWhammyActive, 1);
-    setupToggle(capoToggle, audioProcessor.isCapoMode, 1);
-    setupToggle(synthToggle, audioProcessor.isSynthMode, 1);
-    setupToggle(padToggle, audioProcessor.isPadMode, 1);
-    setupToggle(vibratoToggle, audioProcessor.isVibratoMode, 1);
-    
-    // Group 2: Tap 2 Effects
-    setupToggle(feedbackToggle, audioProcessor.isFeedbackActive, 2);
-    setupToggle(harmonyToggle, audioProcessor.isHarmonizerMode, 2);
-    setupToggle(chorusToggle, audioProcessor.isChorusMode, 2);
-    
-    // Group 0: Safe Utility Effects
-    setupToggle(freezeToggle, audioProcessor.isFrozen, 0);
-    setupToggle(swellToggle, audioProcessor.isSwellActive, 0);
+    setupToggle(whammyToggle, audioProcessor.isWhammyActive);
+    setupToggle(freezeToggle, audioProcessor.isFrozen);
+    setupToggle(feedbackToggle, audioProcessor.isFeedbackActive);
+    setupToggle(harmonyToggle, audioProcessor.isHarmonizerMode);
+    setupToggle(capoToggle, audioProcessor.isCapoMode);
+    setupToggle(synthToggle, audioProcessor.isSynthMode);
+    setupToggle(padToggle, audioProcessor.isPadMode);
+    setupToggle(chorusToggle, audioProcessor.isChorusMode);
+    setupToggle(swellToggle, audioProcessor.isSwellActive);
+    setupToggle(vibratoToggle, audioProcessor.isVibratoMode);
 
-    // --- MAIN UI BUTTONS ---
     auto changeMode = [this](int dir) {
         int current = audioProcessor.activeEffectMode.load();
-        int nextMode = (current + dir + 10) % 10;
-        audioProcessor.activeEffectMode.store(nextMode);
+        audioProcessor.activeEffectMode.store((current + dir + 11) % 11);
         resized();
     };
 
@@ -196,7 +154,7 @@ MultiFxEditor::MultiFxEditor (MultiFxProcessor& p) : AudioProcessorEditor (&p), 
     prevButton.onClick = [this, changeMode] { changeMode(-1); };
     addAndMakeVisible(prevButton);
     
-    // Wire the big button to perfectly sync to the carousel view!
+    // The big UI Button now perfectly follows whatever mode is on the screen!
     onOffButton.onClick = [this] {
         int mode = audioProcessor.activeEffectMode.load();
         if (mode == 0) audioProcessor.isWhammyActive.store(!audioProcessor.isWhammyActive.load());
@@ -245,7 +203,6 @@ MultiFxEditor::MultiFxEditor (MultiFxProcessor& p) : AudioProcessorEditor (&p), 
     };
     addAndMakeVisible(stereoRouteButton);
 
-    // --- PARAMETER ADJUSTMENT BUTTONS (+/-) ---
     auto modifyValue = [this](bool isSecondary, float amount) {
         int mode = audioProcessor.activeEffectMode.load();
         
@@ -255,24 +212,16 @@ MultiFxEditor::MultiFxEditor (MultiFxProcessor& p) : AudioProcessorEditor (&p), 
             audioProcessor.triggerLutUpdate();
             return;
         }
+        if (mode == 10) { // On MASTER page, allow modifying master parameters if needed
+            return;
+        }
         
         int idx = mode;
         float amt = amount;
 
-        if (mode == 0 || mode == 1 || mode == 8) {
-            idx = isSecondary ? 5 : 0;
-        } else if (mode == 4) {
-            idx = 4;
-            if (isSecondary) amt = amount * 0.01f;
-        } else if (mode == 5) {
-            idx = 6;
-        } else if (mode == 6) {
-            idx = 7;
-        } else if (mode == 7) {
-            idx = 8;
-        } else if (mode == 9) {
-            idx = 9;
-        }
+        if (mode == 0 || mode == 1 || mode == 8) idx = isSecondary ? 5 : 0;
+        else if (mode == 4) { idx = 4; if (isSecondary) amt = amount * 0.01f; }
+        else if (mode == 5) idx = 6; else if (mode == 6) idx = 7; else if (mode == 7) idx = 8; else if (mode == 9) idx = 9;
         
         float newVal = audioProcessor.effectMemory[idx].load() + amt;
         newVal = std::round(newVal * 100.0f) / 100.0f;
@@ -322,16 +271,11 @@ void MultiFxEditor::paint (juce::Graphics& g)
     int centerX = getWidth() / 2;
     int mode = audioProcessor.activeEffectMode.load();
     
-    juce::String names[] = {"WHAMMY", "FREEZE", "FEEDBACK", "HARMONY", "CAPO", "SYNTH", "PAD", "CHORUS", "SWELL", "VIBRATO"};
+    juce::String names[] = {"WHAMMY", "FREEZE", "FEEDBACK", "HARMONY", "CAPO", "SYNTH", "PAD", "CHORUS", "SWELL", "VIBRATO", "MASTER"};
     
     g.setColour(juce::Colours::white);
     g.setFont(40.0f);
     g.drawText(names[mode], 0, 60, getWidth(), 50, juce::Justification::centred);
-
-    if (mode != 2 && mode != 3 && mode != 7 && mode != 9) {
-        g.setFont(12.0f);
-        g.drawText("Wet Mix", wetMixSlider.getX() - 10, wetMixSlider.getBottom() - 5, 70, 15, juce::Justification::centred);
-    }
 
     g.setFont(14.0f);
     if (mode == 4) {
@@ -421,6 +365,15 @@ void MultiFxEditor::paint (juce::Graphics& g)
         g.drawText("Depth", centerX - 50,  315, 100, 20, juce::Justification::centred);
         g.drawText("Mix",   centerX + 35,  315, 100, 20, juce::Justification::centred);
     }
+    else if (mode == 10) {
+        g.setFont(28.0f);
+        g.drawText("Global Saturation & Routing", 0, 110, getWidth(), 40, juce::Justification::centred);
+        
+        g.setFont(14.0f);
+        g.drawText("Dry Anchor", centerX - 135, 260, 100, 20, juce::Justification::centred);
+        g.drawText("Clip Ceiling", centerX - 50, 260, 100, 20, juce::Justification::centred);
+        g.drawText("Clip Drive", centerX + 35, 260, 100, 20, juce::Justification::centred);
+    }
 
     if (mode == 3 && audioProcessor.harmonizerStereo.load()) {
         g.setFont(16.0f);
@@ -459,8 +412,10 @@ void MultiFxEditor::resized()
     expressionSlider.setBounds(70, 80, 30, 240);
     resetPitchButton.setBounds(65, 325, 40, 20);
 
-    wetMixSlider.setBounds(latencyButton.getRight() + 15, 10, 50, 50);
-    swellCurveSlider.setBounds(latencyButton.getRight() + 15, 10, 50, 50);
+    masterDryAnchorSlider.setBounds(centerX - 110, 210, 50, 50);
+    masterClipCeilSlider.setBounds(centerX - 25, 210, 50, 50);
+    masterClipDriveSlider.setBounds(centerX + 60, 210, 50, 50);
+
     whammyGlideSlider.setBounds(centerX - 25, 260, 50, 50);
     
     vibratoSpeedSlider.setBounds(centerX - 110, 260, 50, 50);
@@ -511,81 +466,73 @@ void MultiFxEditor::resized()
     decaySlider.setBounds(centerX + 95, 300, 50, 50);
 
     int mode = audioProcessor.activeEffectMode.load();
-    bool isWhammy = (mode == 0);
-    bool isFreeze = (mode == 1);
-    bool isFb = (mode == 2);
-    bool isHarmony = (mode == 3);
-    bool isCapo = (mode == 4);
-    bool isSynth = (mode == 5);
-    bool isPad = (mode == 6);
-    bool isChorus = (mode == 7);
-    bool isSwell = (mode == 8);
-    bool isVibrato = (mode == 9);
 
-    wetMixSlider.setVisible(!isFb && !isHarmony && !isChorus && !isVibrato);
-    swellCurveSlider.setVisible(isFb);
-    whammyGlideSlider.setVisible(isWhammy);
-    vibratoSpeedSlider.setVisible(isVibrato);
-    vibratoDepthSlider.setVisible(isVibrato);
-    vibratoMixSlider.setVisible(isVibrato);
+    masterDryAnchorSlider.setVisible(mode == 10);
+    masterClipCeilSlider.setVisible(mode == 10);
+    masterClipDriveSlider.setVisible(mode == 10);
 
-    freezeRouteButton.setVisible(isFreeze);
-    freezeFadeInSlider.setVisible(isFreeze);
-    freezeLengthSlider.setVisible(isFreeze);
-    freezeFadeOutSlider.setVisible(isFreeze);
+    whammyGlideSlider.setVisible(mode == 0);
+    vibratoSpeedSlider.setVisible(mode == 9);
+    vibratoDepthSlider.setVisible(mode == 9);
+    vibratoMixSlider.setVisible(mode == 9);
 
-    synthDriveSlider.setVisible(isSynth);
-    synthAttackSlider.setVisible(isSynth);
-    synthReleaseSlider.setVisible(isSynth);
-    synthCutoffSlider.setVisible(isSynth);
-    synthEnvDepthSlider.setVisible(isSynth);
-    synthBoostSlider.setVisible(isSynth);
+    freezeRouteButton.setVisible(mode == 1);
+    freezeFadeInSlider.setVisible(mode == 1);
+    freezeLengthSlider.setVisible(mode == 1);
+    freezeFadeOutSlider.setVisible(mode == 1);
 
-    padAttackSlider.setVisible(isPad);
-    padReleaseSlider.setVisible(isPad);
-    padFilterSlider.setVisible(isPad);
-    padBoostSlider.setVisible(isPad);
+    synthDriveSlider.setVisible(mode == 5);
+    synthAttackSlider.setVisible(mode == 5);
+    synthReleaseSlider.setVisible(mode == 5);
+    synthCutoffSlider.setVisible(mode == 5);
+    synthEnvDepthSlider.setVisible(mode == 5);
+    synthBoostSlider.setVisible(mode == 5);
 
-    chorusSpeedSlider.setVisible(isChorus);
-    chorusDepthSlider.setVisible(isChorus);
-    chorusMixSlider.setVisible(isChorus);
-    chorusPhaseSlider.setVisible(isChorus);
+    padAttackSlider.setVisible(mode == 6);
+    padReleaseSlider.setVisible(mode == 6);
+    padFilterSlider.setVisible(mode == 6);
+    padBoostSlider.setVisible(mode == 6);
 
-    swellSensSlider.setVisible(isSwell);
-    swellAttackSlider.setVisible(isSwell);
-    swellReleaseSlider.setVisible(isSwell);
+    chorusSpeedSlider.setVisible(mode == 7);
+    chorusDepthSlider.setVisible(mode == 7);
+    chorusMixSlider.setVisible(mode == 7);
+    chorusPhaseSlider.setVisible(mode == 7);
 
-    stereoRouteButton.setVisible(isHarmony);
-    bool showHarmVols = isHarmony && audioProcessor.harmonizerStereo.load();
+    swellSensSlider.setVisible(mode == 8);
+    swellAttackSlider.setVisible(mode == 8);
+    swellReleaseSlider.setVisible(mode == 8);
+
+    stereoRouteButton.setVisible(mode == 3);
+    bool showHarmVols = (mode == 3) && audioProcessor.harmonizerStereo.load();
     dryVolSlider.setVisible(showHarmVols);
     wetVolSlider.setVisible(showHarmVols);
 
-    harmonicButton.setVisible(isFb);
-    envSlider.setVisible(isFb);
-    distSlider.setVisible(isFb);
-    harmSlider.setVisible(isFb);
-    mudSlider.setVisible(isFb);
-    swellSlider.setVisible(isFb);
-    lfoSpeedSlider.setVisible(isFb);
-    lfoDepthSlider.setVisible(isFb);
-    driveSlider.setVisible(isFb);
-    warmthSlider.setVisible(isFb);
-    mixSlider.setVisible(isFb);
-    releaseSlider.setVisible(isFb);
-    decaySlider.setVisible(isFb);
+    harmonicButton.setVisible(mode == 2);
+    envSlider.setVisible(mode == 2);
+    distSlider.setVisible(mode == 2);
+    harmSlider.setVisible(mode == 2);
+    mudSlider.setVisible(mode == 2);
+    swellSlider.setVisible(mode == 2);
+    lfoSpeedSlider.setVisible(mode == 2);
+    lfoDepthSlider.setVisible(mode == 2);
+    driveSlider.setVisible(mode == 2);
+    warmthSlider.setVisible(mode == 2);
+    mixSlider.setVisible(mode == 2);
+    releaseSlider.setVisible(mode == 2);
+    decaySlider.setVisible(mode == 2);
 
-    upButton1.setVisible(!isFb);
-    downButton1.setVisible(!isFb);
-    upButton2.setVisible(isWhammy || isCapo || isFreeze || isSwell || isVibrato);
-    downButton2.setVisible(isWhammy || isCapo || isFreeze || isSwell || isVibrato);
+    upButton1.setVisible(mode != 2 && mode != 10);
+    downButton1.setVisible(mode != 2 && mode != 10);
+    upButton2.setVisible(mode == 0 || mode == 4 || mode == 1 || mode == 8 || mode == 9);
+    downButton2.setVisible(mode == 0 || mode == 4 || mode == 1 || mode == 8 || mode == 9);
 
-    if (isWhammy || isCapo || isFreeze || isSwell || isVibrato) {
+    if (mode == 0 || mode == 4 || mode == 1 || mode == 8 || mode == 9) {
         downButton1.setBounds(centerX - 120, 155, 40, 30);
         upButton1.setBounds(centerX + 80, 155, 40, 30);
         downButton2.setBounds(centerX - 120, 205, 40, 30);
         upButton2.setBounds(centerX + 80, 205, 40, 30);
     }
-    else if (!isFb) {
+    else if (mode != 2 && mode != 10) {
         downButton1.setBounds(centerX - 130, 135, 40, 30);
         upButton1.setBounds(centerX + 90, 135, 40, 30);
     }
@@ -600,20 +547,21 @@ void MultiFxEditor::timerCallback()
         resized();
     }
     
-    // Perfectly sync the big UI toggle to the currently viewed effect
-    bool currentActive = false;
-    if (mode == 0) currentActive = audioProcessor.isWhammyActive.load();
-    else if (mode == 1) currentActive = audioProcessor.isFrozen.load();
-    else if (mode == 2) currentActive = audioProcessor.isFeedbackActive.load();
-    else if (mode == 3) currentActive = audioProcessor.isHarmonizerMode.load();
-    else if (mode == 4) currentActive = audioProcessor.isCapoMode.load();
-    else if (mode == 5) currentActive = audioProcessor.isSynthMode.load();
-    else if (mode == 6) currentActive = audioProcessor.isPadMode.load();
-    else if (mode == 7) currentActive = audioProcessor.isChorusMode.load();
-    else if (mode == 8) currentActive = audioProcessor.isSwellActive.load();
-    else if (mode == 9) currentActive = audioProcessor.isVibratoMode.load();
+    // Sync the "Big" on/off button with the effect CURRENTLY viewed on the carousel
+    bool isVisibleEffectActive = false;
+    if (mode == 0) isVisibleEffectActive = audioProcessor.isWhammyActive.load();
+    else if (mode == 1) isVisibleEffectActive = audioProcessor.isFrozen.load();
+    else if (mode == 2) isVisibleEffectActive = audioProcessor.isFeedbackActive.load();
+    else if (mode == 3) isVisibleEffectActive = audioProcessor.isHarmonizerMode.load();
+    else if (mode == 4) isVisibleEffectActive = audioProcessor.isCapoMode.load();
+    else if (mode == 5) isVisibleEffectActive = audioProcessor.isSynthMode.load();
+    else if (mode == 6) isVisibleEffectActive = audioProcessor.isPadMode.load();
+    else if (mode == 7) isVisibleEffectActive = audioProcessor.isChorusMode.load();
+    else if (mode == 8) isVisibleEffectActive = audioProcessor.isSwellActive.load();
+    else if (mode == 9) isVisibleEffectActive = audioProcessor.isVibratoMode.load();
+    else if (mode == 10) isVisibleEffectActive = true; // Master always ON
     
-    if (currentActive) {
+    if (isVisibleEffectActive) {
         onOffButton.setButtonText("FX: ON");
         onOffButton.setColour(juce::TextButton::buttonColourId, juce::Colours::darkgreen);
     } else {
@@ -622,7 +570,6 @@ void MultiFxEditor::timerCallback()
     }
     
     auto syncToggle = [](juce::TextButton& btn, bool active, const char* label) {
-        btn.setEnabled(true);
         if (active) {
             btn.setButtonText(juce::String(label) + ": ON");
             btn.setColour(juce::TextButton::buttonColourId, juce::Colours::darkgreen);
@@ -634,27 +581,17 @@ void MultiFxEditor::timerCallback()
         }
     };
 
-    bool whammy = audioProcessor.isWhammyActive.load();
-    bool frz = audioProcessor.isFrozen.load();
-    bool fbk = audioProcessor.isFeedbackActive.load();
-    bool hrm = audioProcessor.isHarmonizerMode.load();
-    bool cap = audioProcessor.isCapoMode.load();
-    bool syn = audioProcessor.isSynthMode.load();
-    bool pad = audioProcessor.isPadMode.load();
-    bool cho = audioProcessor.isChorusMode.load();
-    bool swl = audioProcessor.isSwellActive.load();
-    bool vib = audioProcessor.isVibratoMode.load();
-
-    syncToggle(whammyToggle, whammy, "WHAM");
-    syncToggle(freezeToggle, frz, "FRZ");
-    syncToggle(feedbackToggle, fbk, "FBK");
-    syncToggle(harmonyToggle, hrm, "HRM");
-    syncToggle(capoToggle, cap, "CAPO");
-    syncToggle(synthToggle, syn, "SYN");
-    syncToggle(padToggle, pad, "PAD");
-    syncToggle(chorusToggle, cho, "CHO");
-    syncToggle(swellToggle, swl, "SWL");
-    syncToggle(vibratoToggle, vib, "VIB");
+    // The Bottom Buttons are fully independent toggle displays
+    syncToggle(whammyToggle, audioProcessor.isWhammyActive.load(), "WHAM");
+    syncToggle(freezeToggle, audioProcessor.isFrozen.load(), "FRZ");
+    syncToggle(feedbackToggle, audioProcessor.isFeedbackActive.load(), "FBK");
+    syncToggle(harmonyToggle, audioProcessor.isHarmonizerMode.load(), "HRM");
+    syncToggle(capoToggle, audioProcessor.isCapoMode.load(), "CAPO");
+    syncToggle(synthToggle, audioProcessor.isSynthMode.load(), "SYN");
+    syncToggle(padToggle, audioProcessor.isPadMode.load(), "PAD");
+    syncToggle(chorusToggle, audioProcessor.isChorusMode.load(), "CHO");
+    syncToggle(swellToggle, audioProcessor.isSwellActive.load(), "SWL");
+    syncToggle(vibratoToggle, audioProcessor.isVibratoMode.load(), "VIB");
     
     int lMode = audioProcessor.latencyMode.load();
     if (lMode == 0) latencyButton.setButtonText("Ultra Low Latency");
@@ -677,9 +614,15 @@ void MultiFxEditor::timerCallback()
     syncSlider(inputSlider, audioProcessor.inputGain.load());
     syncSlider(outputSlider, audioProcessor.outputGain.load());
     syncSlider(whammyGlideSlider, audioProcessor.whammyGlide.load());
+    
+    syncSlider(masterDryAnchorSlider, audioProcessor.masterDryAnchor.load());
+    syncSlider(masterClipCeilSlider, audioProcessor.clipperCeiling.load());
+    syncSlider(masterClipDriveSlider, audioProcessor.clipperDrive.load());
+    
     syncSlider(vibratoSpeedSlider, audioProcessor.effectMemory[9].load());
     syncSlider(vibratoDepthSlider, audioProcessor.vibratoDepth.load());
     syncSlider(vibratoMixSlider, audioProcessor.vibratoWetBlend.load());
+    
     syncSlider(swellSensSlider, audioProcessor.swellSensitivity.load());
     syncSlider(swellAttackSlider, audioProcessor.swellAttack.load());
     syncSlider(swellReleaseSlider, audioProcessor.swellRelease.load());
@@ -715,14 +658,6 @@ void MultiFxEditor::timerCallback()
     syncSlider(decaySlider, audioProcessor.feedbackBypassDecay.load());
     syncSlider(dryVolSlider, audioProcessor.harmonyDryVol.load());
     syncSlider(wetVolSlider, audioProcessor.harmonyWetVol.load());
-
-    float currentWetMixVal = 0.9f;
-    if (mode == 0 || mode == 8 || mode == 9) currentWetMixVal = audioProcessor.whammyWetBlend.load();
-    else if (mode == 1) currentWetMixVal = audioProcessor.freezeWetBlend.load();
-    else if (mode == 4) currentWetMixVal = audioProcessor.capoWetBlend.load();
-    else if (mode == 5) currentWetMixVal = audioProcessor.synthWetBlend.load();
-    else if (mode == 6) currentWetMixVal = audioProcessor.padWetBlend.load();
-    syncSlider(wetMixSlider, currentWetMixVal);
 
     if (mode == 2) {
         juce::String h[] = {"1st", "2nd", "3rd", "4th", "5th"};

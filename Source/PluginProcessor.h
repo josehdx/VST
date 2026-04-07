@@ -41,7 +41,7 @@ public:
     std::atomic<int> lastPitchWheelValue { 8192 };
     
     // Global Effect States (Fully Independent)
-    std::atomic<bool> isEffectOn { true }; // Legacy state preserved for preset compatibility
+    std::atomic<bool> isEffectOn { true };
     std::atomic<bool> isWhammyActive { true };
     std::atomic<bool> isFrozen { false };
     std::atomic<bool> isSwellActive { false };
@@ -119,6 +119,11 @@ public:
     std::atomic<int> targetWindowSize { 4096 };
     std::atomic<int> latencyMode { 2 };
 
+    // Exposed Hardcoded Parameters (Master Section)
+    std::atomic<float> masterDryAnchor { 0.4f };
+    std::atomic<float> clipperCeiling { 1.25f };
+    std::atomic<float> clipperDrive { 0.1f };
+
     void triggerLutUpdate();
     void calculateLUTInBackground();
     void run() override;
@@ -151,13 +156,20 @@ private:
 
     float currentWindowSize = 4096.0f;
     float currentSampleRate = 44100.0f;
-    
     int lastBaseWindowSize = 4096;
-    float diffusionPhase = 0.0f;
 
-    float tap1 = 0.0f, ratio1 = 1.0f;
-    float tap1_2 = 0.0f, ratio2 = 1.0f;
-    float tap1_2_R = 0.0f, ratio2_R = 1.0f;
+    // The 5-Head ESP32 Tap Engine
+    float tap_w1_1 = 0.0f, tap_w1_2 = 256.0f;
+    float tap_w2_1 = 0.0f, tap_w2_2 = 256.0f;
+    float tap_w3_1 = 0.0f, tap_w3_2 = 256.0f;
+    float tap_w4_1 = 0.0f, tap_w4_2 = 256.0f;
+    float tap_w5_1 = 0.0f, tap_w5_2 = 256.0f;
+    
+    float ratio_w1 = 1.0f;
+    float ratio_w2 = 1.0f;
+    float ratio_w3 = 1.0f;
+    float ratio_w4 = 1.0f;
+    float ratio_w5 = 1.0f;
     
     std::atomic<float> harmonyRatio { 1.0f };
 
@@ -181,12 +193,10 @@ private:
     std::atomic<int> activeLutIndex { 0 };
     std::atomic<int> currentlyReadingLut { 0 };
 
-    float lastShiftedOutput = 0.0f;
     float padEnvelope = 0.0f, padFilterL = 0.0f, padFilterR = 0.0f;
     float synthFilter = 0.0f, synthEnvelope = 0.0f;
     
     float feedbackFilter = 0.0f, feedbackLfoPhase = 0.0f, chorusLfoPhase = 0.0f, vibratoLfoPhase = 0.0f;
-    
     float inputEnvelope = 0.0f, fbHpfState = 0.0f;
     float swellGain = 0.0f;
     float feedbackRamp = 0.0f;

@@ -35,25 +35,23 @@ private:
 
     juce::TextButton prevButton, onOffButton, carouselButton, latencyButton, freezeRouteButton, stereoRouteButton, harmonicButton;
     
+    // Independent Toggles
     juce::TextButton whammyToggle, freezeToggle, feedbackToggle, harmonyToggle, capoToggle, synthToggle, padToggle, chorusToggle, swellToggle, vibratoToggle;
     
     juce::Slider inputSlider, outputSlider, expressionSlider;
     juce::Slider freezeFadeInSlider, freezeLengthSlider, freezeFadeOutSlider;
     
     juce::Slider envSlider, distSlider, harmSlider, mudSlider, swellSlider, swellCurveSlider, lfoSpeedSlider, lfoDepthSlider, driveSlider, warmthSlider, mixSlider, releaseSlider, decaySlider;
-    
-    juce::Slider dryVolSlider, wetVolSlider;
-    juce::Slider wetMixSlider;
-
+    juce::Slider dryVolSlider, wetVolSlider, wetMixSlider;
     juce::Slider whammyGlideSlider;
-    juce::Slider vibratoSpeedSlider;
-    juce::Slider vibratoDepthSlider;
-    juce::Slider vibratoMixSlider;
-
+    juce::Slider vibratoSpeedSlider, vibratoDepthSlider, vibratoMixSlider;
     juce::Slider synthDriveSlider, synthAttackSlider, synthReleaseSlider, synthCutoffSlider, synthEnvDepthSlider, synthBoostSlider;
     juce::Slider padAttackSlider, padReleaseSlider, padFilterSlider, padBoostSlider;
     juce::Slider chorusSpeedSlider, chorusDepthSlider, chorusMixSlider, chorusPhaseSlider;
     juce::Slider swellSensSlider, swellAttackSlider, swellReleaseSlider;
+
+    // The New "Master" Knobs
+    juce::Slider masterDryAnchorSlider, masterClipCeilSlider, masterClipDriveSlider;
 
     juce::TextButton upButton1{"+"}, downButton1{"-"}, upButton2{"+"}, downButton2{"-"};
     juce::TextButton resetPitchButton{"CTR"};
